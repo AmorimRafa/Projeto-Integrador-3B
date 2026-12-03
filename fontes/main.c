@@ -104,12 +104,15 @@ static int executar_tsp(const MatrizCustos *mc, const PontosInteresse *p)
     {
         printf("\nRota otima com %d pontos (%.1f s = %.1f min):\n", melhor.k,
                melhor.custo / 1000.0, melhor.custo / 60000.0);
+        long long acumulado[PONTOS_MAX];
+        custos_rota_acumulado(mc, melhor.ordem, melhor.k, acumulado);
         for (int i = 0; i < melhor.k; i++)
         {
             int de = melhor.ordem[i];
             int para = melhor.ordem[(i + 1) % melhor.k];
-            printf("  %2d. %-32s -> %-32s %7.1f s\n", i + 1, p->nomes[de],
-                   p->nomes[para], mc->custo[de][para] / 1000.0);
+            printf("  %2d. %-32s -> %-32s %7.1f s  (acumulado %7.1f s)\n",
+                   i + 1, p->nomes[de], p->nomes[para],
+                   mc->custo[de][para] / 1000.0, acumulado[i] / 1000.0);
         }
         printf("Memoria auxiliar do TSP: %zu bytes\n", tsp_memoria(melhor.k));
     }

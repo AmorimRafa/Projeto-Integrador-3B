@@ -31,7 +31,8 @@ int custos_calcular(const Grafo *g, const PontosInteresse *p, MatrizCustos *mc) 
     return inalcancavel;
 }
 
-long long custos_rota(const MatrizCustos *mc, const int *ordem, int q) {
+long long custos_rota_acumulado(const MatrizCustos *mc, const int *ordem,
+                                int q, long long *acumulado) {
     if (!mc || !ordem || q < 1 || mc->k < 1 || mc->k > PONTOS_MAX) return -1;
     for (int i = 0; i < q; i++)
         if (ordem[i] < 0 || ordem[i] >= mc->k) return -1;
@@ -41,11 +42,19 @@ long long custos_rota(const MatrizCustos *mc, const int *ordem, int q) {
         int de = ordem[i];
         int para = ordem[(i + 1) % q];
         long long trecho = mc->custo[de][para];
-        if (trecho == CUSTO_INFINITO || total > CUSTO_INFINITO - trecho)
-            return CUSTO_INFINITO;
-        total += trecho;
+        /* Uma vez infinito, o acumulado permanece infinito. */
+        if (total == CUSTO_INFINITO || trecho == CUSTO_INFINITO ||
+            total > CUSTO_INFINITO - trecho)
+            total = CUSTO_INFINITO;
+        else
+            total += trecho;
+        if (acumulado) acumulado[i] = total;
     }
     return total;
+}
+
+long long custos_rota(const MatrizCustos *mc, const int *ordem, int q) {
+    return custos_rota_acumulado(mc, ordem, q, NULL);
 }
 
 int custos_pares_assimetricos(const MatrizCustos *mc,

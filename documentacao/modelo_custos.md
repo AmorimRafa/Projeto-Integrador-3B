@@ -46,6 +46,21 @@ O TSP busca `π* = argmin C(π)` entre as `(K-1)!` permutações com o depósito
 fixo. `custos_rota` implementa `C(π)` e serve tanto para a força bruta quanto
 para comparar heurísticas.
 
+### Custo acumulado do percurso
+
+`custos_rota_acumulado` percorre o mesmo circuito e guarda, para cada trecho
+`t`, o tempo gasto desde a origem:
+
+```text
+A(0) = c(π(0), π(1))
+A(t) = A(t-1) + c(π(t), π((t+1) mod K))
+A(K-1) = C(π)                  (inclui o retorno à origem)
+```
+
+Se um trecho não tem caminho (ou a soma estouraria), esse valor e os seguintes
+são `CUSTO_INFINITO`. Com `--tsp`, o programa imprime o acumulado ao lado de
+cada trecho da rota.
+
 ## Cálculo
 
 Em vez de `K²` consultas origem-destino, o Dijkstra é executado **uma vez por
@@ -72,6 +87,8 @@ typedef struct {
 
 int custos_calcular(const Grafo *g, const PontosInteresse *p, MatrizCustos *mc);
 long long custos_rota(const MatrizCustos *mc, const int *ordem, int q);
+long long custos_rota_acumulado(const MatrizCustos *mc, const int *ordem,
+                                int q, long long *acumulado);
 int custos_pares_assimetricos(const MatrizCustos *mc, long long *maior_diferenca);
 size_t custos_memoria(int n_vertices);
 ```
@@ -82,6 +99,8 @@ size_t custos_memoria(int n_vertices);
 - `custos_rota`: custo do circuito que visita `ordem[0..q-1]` e volta a
   `ordem[0]`. Retorna `CUSTO_INFINITO` se algum trecho não existe ou se a
   soma estouraria `long long`, e `-1` para parâmetros inválidos.
+- `custos_rota_acumulado`: igual a `custos_rota`, preenchendo também o
+  vetor com o custo acumulado após cada trecho.
 - `custos_pares_assimetricos`: número de pares `i < j` com ida ≠ volta e a
   maior diferença entre eles (indicador para o artigo).
 - `custos_memoria`: pico de memória, isto é, a matriz `K × K` mais as
@@ -152,4 +171,5 @@ O teste cobre, em lista e matriz:
 - grafos aleatórios com 3 a 8 pontos: cada `c(i, j)` é comparado com
   Floyd-Warshall e com `dijkstra_consultar_caminho`, a diagonal é zero e a
   desigualdade triangular vale para todas as triplas;
+- custo acumulado trecho a trecho, incluindo o retorno e trecho inexistente;
 - parâmetros inválidos e proteção contra overflow em `custos_rota`.

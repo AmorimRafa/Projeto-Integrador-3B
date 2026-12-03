@@ -258,10 +258,40 @@ static void testar_parametros(void) {
               "memoria inclui as estruturas do Dijkstra");
 }
 
+static void testar_acumulado(void) {
+    MatrizCustos mc;
+    memset(&mc, 0, sizeof(mc));
+    mc.k = 3;
+    mc.custo[0][1] = 5;
+    mc.custo[1][2] = 7;
+    mc.custo[2][0] = 11;
+    const int ordem[] = {0, 1, 2};
+    long long ac[3] = {-7, -7, -7};
+
+    VERIFICAR(custos_rota_acumulado(&mc, ordem, 3, ac) == 23,
+              "total inclui o retorno a origem");
+    VERIFICAR(ac[0] == 5 && ac[1] == 12 && ac[2] == 23,
+              "acumulado trecho a trecho");
+    VERIFICAR(custos_rota_acumulado(&mc, ordem, 3, NULL) == 23,
+              "acumulado NULL e aceito");
+
+    mc.custo[1][2] = CUSTO_INFINITO;
+    VERIFICAR(custos_rota_acumulado(&mc, ordem, 3, ac) == CUSTO_INFINITO,
+              "trecho sem caminho torna o total infinito");
+    VERIFICAR(ac[0] == 5 && ac[1] == CUSTO_INFINITO &&
+                  ac[2] == CUSTO_INFINITO,
+              "acumulado fica infinito a partir do trecho sem caminho");
+
+    ac[0] = -7;
+    VERIFICAR(custos_rota_acumulado(&mc, ordem, 0, ac) == -1 && ac[0] == -7,
+              "parametros invalidos nao alteram o vetor");
+}
+
 int main(void) {
     testar_toy();
     testar_aleatorios();
     testar_parametros();
+    testar_acumulado();
 
     if (erros != 0) {
         printf("FAIL: %d verificacao(oes) falharam\n", erros);

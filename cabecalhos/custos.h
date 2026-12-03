@@ -40,6 +40,16 @@ int custos_calcular(const Grafo *g, const PontosInteresse *p, MatrizCustos *mc);
  * -1 se os parâmetros forem inválidos (q < 1 ou índice fora do intervalo). */
 long long custos_rota(const MatrizCustos *mc, const int *ordem, int q);
 
+/* Mesmo circuito de custos_rota, registrando o custo acumulado do percurso:
+ * acumulado[t] é o tempo gasto desde o primeiro ponto até o fim do trecho t,
+ * para t = 0 .. q-1. O último trecho é o retorno à origem, logo
+ * acumulado[q-1] é o custo total. A partir de um trecho sem caminho, as
+ * posições recebem CUSTO_INFINITO. acumulado pode ser NULL; se não for,
+ * precisa ter q posições. Mesmos retornos de custos_rota; com parâmetros
+ * inválidos, acumulado não é alterado. */
+long long custos_rota_acumulado(const MatrizCustos *mc, const int *ordem,
+                                int q, long long *acumulado);
+
 /* Conta os pares i < j com c[i][j] != c[j][i] e devolve em *maior_diferenca
  * a maior diferença |c[i][j] - c[j][i]| entre pares alcançáveis.
  * Retorna -1 se os parâmetros forem inválidos. */
