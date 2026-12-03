@@ -42,6 +42,8 @@ do algoritmo de CFC sobre as duas representações.
 - Matriz de custos (`cabecalhos/custos.h`): menor tempo entre cada par de
   pontos (Dijkstra) e custo de uma rota fechada, função objetivo do Caixeiro
   Viajante. Ver `documentacao/modelo_custos.md`.
+- Caixeiro Viajante (`cabecalhos/tsp.h`): solução exata por força bruta e por
+  backtracking com poda. Ver `documentacao/tsp.md`.
 
 ## Perguntas de negócio atendidas
 

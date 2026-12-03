@@ -5,7 +5,8 @@
 A issue #57 define o **custo de deslocamento entre cada par de pontos de
 interesse** (depósito e paradas, ver `documentacao/pontos_interesse.md`) e a
 **função objetivo** do Caixeiro Viajante da frota. A solução exata do TSP
-(issue #58) usa apenas este modelo, sem voltar à malha viária.
+(issue #58, `documentacao/tsp.md`) usa apenas este modelo, sem voltar à malha
+viária.
 
 ## Definição
 

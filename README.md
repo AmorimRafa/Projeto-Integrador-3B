@@ -42,7 +42,7 @@ Dentro do container:
 gcc -Wall -Wextra -std=c11 -Icabecalhos -o grafo \
   fontes/main.c fontes/io.c fontes/graph.c fontes/lista_adj.c fontes/matriz_adj.c \
   fontes/scc.c fontes/armadilha.c fontes/dfs.c fontes/metricas.c fontes/registro.c \
-  fontes/dijkstra.c fontes/pontos.c fontes/custos.c
+  fontes/dijkstra.c fontes/pontos.c fontes/custos.c fontes/tsp.c
 
 # executa (grafo toy)
 ./grafo dados/toy/cfc_simples.txt            # lista de adjacência
@@ -62,6 +62,10 @@ gcc -Wall -Wextra -std=c11 -Icabecalhos -o grafo \
 # carrega e valida os pontos de interesse da roteirização (depósito + paradas)
 # e calcula a matriz de custos (menor tempo entre cada par de pontos)
 ./grafo dados/real/sp_centro_valorado.txt --pontos dados/pontos/sp_centro_pontos.txt
+
+# resolve o Caixeiro Viajante da frota (força bruta x backtracking, k = 3..12)
+# e grava os tempos em resultados/tsp.csv
+./grafo dados/real/sp_centro_valorado.txt --pontos dados/pontos/sp_centro_pontos.txt --tsp
 
 # regenera o arquivo de pontos de interesse a partir do extrato OSM
 python3 scripts/gerar_pontos_interesse.py dados/real/sp_centro.osm \
@@ -114,6 +118,10 @@ gcc -Wall -Wextra -Icabecalhos -o /tmp/t14 testes/test_custos.c fontes/custos.c 
   fontes/pontos.c fontes/scc.c fontes/dijkstra.c fontes/graph.c \
   fontes/lista_adj.c fontes/matriz_adj.c
 /tmp/t14
+gcc -Wall -Wextra -Icabecalhos -o /tmp/t15 testes/test_tsp.c fontes/tsp.c \
+  fontes/custos.c fontes/pontos.c fontes/scc.c fontes/dijkstra.c \
+  fontes/graph.c fontes/lista_adj.c fontes/matriz_adj.c
+/tmp/t15
 ```
 
 Gerar gráfico:
@@ -127,15 +135,15 @@ gcc -o /tmp/graf scripts/gerar_graficos.c
 
 ```
 cabecalhos/   headers (.h): graph, lista_adj, matriz_adj, io, dfs, scc,
-              armadilha, dijkstra, pontos, custos, metricas, registro
+              armadilha, dijkstra, pontos, custos, tsp, metricas, registro
 fontes/       implementações (.c) + main.c
 testes/       programas de teste (test_cfc, test_armadilha)
 dados/        toy/, gerados/ (desempenho), real/ (dataset OSM de SP),
               pontos/ (pontos de interesse da roteirização)
 documentacao/ modelo, formato, datasets, analise_variaveis_pesos, modelo_pesos,
               armadilha, testes, complexidade, metodologia, resultados,
-              dijkstra, pontos_interesse, modelo_custos
-resultados/   resultados.csv + graficos/
+              dijkstra, pontos_interesse, modelo_custos, tsp
+resultados/   resultados.csv, tsp.csv + graficos/
 scripts/      gerar_grafo.c, gerar_graficos.c, osm_para_grafo.py,
               gerar_pontos_interesse.py
 compose.yml   ambiente docker (imagem gcc:15)

@@ -8,8 +8,8 @@ exatamente uma vez e retorna ao depósito, minimizando o tempo total de viagem.
 
 Esta etapa (issue #56) define **quais vértices do grafo são as paradas**. O
 custo entre cada par de paradas (matriz de custos via Dijkstra) está em
-`documentacao/modelo_custos.md` (issue #57); a solução exata do TSP fica para
-a issue #58.
+`documentacao/modelo_custos.md` (issue #57); a solução exata do TSP está em
+`documentacao/tsp.md` (issue #58).
 
 ## Modelagem
 

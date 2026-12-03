@@ -2,10 +2,11 @@
  * main.c — Ponto de entrada do programa (Fases I e II).
  * Uso: grafo <arquivo.txt> [--matriz] [--comparar]
  *      grafo <arquivo.txt> [--matriz] --origem N --destino M
- *      grafo <arquivo.txt> [--matriz] --pontos <pontos.txt>
+ *      grafo <arquivo.txt> [--matriz] --pontos <pontos.txt> [--tsp]
  * Carrega a malha viária. Com --origem/--destino, consulta o menor caminho;
  * com --pontos, carrega e valida os pontos de interesse da roteirização e
- * calcula a matriz de custos entre eles;
+ * calcula a matriz de custos entre eles; com --tsp, resolve o Caixeiro
+ * Viajante de forma exata (força bruta e backtracking);
  * caso contrário, roda Tarjan (CFCs) e análise de armadilhas.
  */
 #include <limits.h>
@@ -24,6 +25,96 @@
 #include "dijkstra.h"
 #include "pontos.h"
 #include "custos.h"
+#include "tsp.h"
+
+#define ARQ_TSP_CSV "resultados/tsp.csv"
+
+/* Resolve o Caixeiro Viajante para k = 3 .. K com força bruta e
+ * backtracking, registra tempos em CSV e imprime a rota ótima completa.
+ * Retorna 0 em sucesso. */
+static int executar_tsp(const MatrizCustos *mc, const PontosInteresse *p)
+{
+    FILE *csv = fopen(ARQ_TSP_CSV, "w");
+    if (csv)
+        fprintf(csv, "k,custo_ms,ms_forca_bruta,rotas_forca_bruta,"
+                     "ms_backtracking,nos_backtracking,memoria_bytes\n");
+    else
+        fprintf(stderr, "aviso: nao foi possivel gravar %s\n", ARQ_TSP_CSV);
+
+    printf("\nCaixeiro Viajante (solucao exata, deposito = ponto 0):\n");
+    printf("%3s %12s %14s %14s %14s %14s\n", "k", "custo (s)", "FB (ms)",
+           "FB rotas", "BT (ms)", "BT nos");
+
+    int status = 0;
+    TspResultado melhor;
+    memset(&melhor, 0, sizeof(melhor));
+    for (int k = 3; k <= mc->k; k++)
+    {
+        TspResultado fb, bt;
+        Cronometro t;
+
+        double ms_fb = -1.0;
+        int rc_fb = -1;
+        if (k <= TSP_FORCA_BRUTA_MAX)
+        {
+            cronometro_iniciar(&t);
+            rc_fb = tsp_forca_bruta(mc, k, &fb);
+            ms_fb = cronometro_ms(&t);
+        }
+
+        cronometro_iniciar(&t);
+        int rc_bt = tsp_backtracking(mc, k, &bt);
+        double ms_bt = cronometro_ms(&t);
+
+        if (rc_bt != 0 || (rc_fb >= 0 && (rc_fb != 0 || fb.custo != bt.custo)))
+        {
+            fprintf(stderr, "erro: TSP sem rota ou metodos divergentes "
+                            "(k=%d)\n", k);
+            status = 1;
+            break;
+        }
+
+        if (rc_fb >= 0)
+            printf("%3d %12.1f %14.2f %14llu %14.2f %14llu\n", k,
+                   bt.custo / 1000.0, ms_fb, fb.avaliados, ms_bt,
+                   bt.avaliados);
+        else
+            printf("%3d %12.1f %14s %14s %14.2f %14llu\n", k,
+                   bt.custo / 1000.0, "-", "-", ms_bt, bt.avaliados);
+
+        if (csv)
+        {
+            if (rc_fb >= 0)
+                fprintf(csv, "%d,%lld,%.3f,%llu,%.3f,%llu,%zu\n", k, bt.custo,
+                        ms_fb, fb.avaliados, ms_bt, bt.avaliados,
+                        tsp_memoria(k));
+            else
+                fprintf(csv, "%d,%lld,,,%.3f,%llu,%zu\n", k, bt.custo, ms_bt,
+                        bt.avaliados, tsp_memoria(k));
+        }
+        melhor = bt;
+    }
+    if (csv)
+    {
+        fclose(csv);
+        printf("Tempos registrados em %s\n", ARQ_TSP_CSV);
+    }
+
+    if (status == 0 && melhor.k >= 2)
+    {
+        printf("\nRota otima com %d pontos (%.1f s = %.1f min):\n", melhor.k,
+               melhor.custo / 1000.0, melhor.custo / 60000.0);
+        for (int i = 0; i < melhor.k; i++)
+        {
+            int de = melhor.ordem[i];
+            int para = melhor.ordem[(i + 1) % melhor.k];
+            printf("  %2d. %-32s -> %-32s %7.1f s\n", i + 1, p->nomes[de],
+                   p->nomes[para], mc->custo[de][para] / 1000.0);
+        }
+        printf("Memoria auxiliar do TSP: %zu bytes\n", tsp_memoria(melhor.k));
+    }
+    return status;
+}
 
 static int ler_inteiro_nao_negativo(const char *texto, int *saida) {
     char *fim = NULL;
@@ -40,13 +131,14 @@ int main(int argc, char **argv)
     {
         fprintf(stderr,
                 "uso: %s <arquivo.txt> [--matriz] [--comparar] "
-                "[--origem N --destino N] [--pontos arquivo]\n",
+                "[--origem N --destino N] [--pontos arquivo [--tsp]]\n",
                 argv[0]);
         return 2;
     }
     Representacao repr = REPR_LISTA;
     int comparar = 0;
     const char *arquivo_pontos = NULL;
+    int resolver_tsp = 0;
     int origem = -1, destino = -1;
     int tem_origem = 0, tem_destino = 0;
     for (int i = 2; i < argc; i++)
@@ -84,11 +176,19 @@ int main(int argc, char **argv)
             }
             arquivo_pontos = argv[++i];
         }
+        else if (strcmp(argv[i], "--tsp") == 0)
+            resolver_tsp = 1;
         else
         {
             fprintf(stderr, "erro: opcao desconhecida: %s\n", argv[i]);
             return 2;
         }
+    }
+
+    if (resolver_tsp && !arquivo_pontos)
+    {
+        fprintf(stderr, "erro: --tsp exige --pontos <arquivo>\n");
+        return 2;
     }
 
     Cronometro t_leitura, t_tarjan, t_armadilha;
@@ -238,6 +338,10 @@ int main(int argc, char **argv)
                    ms_custos, pontos.qtd);
             printf("Memoria da matriz de custos (pico): %zu bytes\n",
                    custos_memoria(n));
+
+            if (resolver_tsp && rc_custos == 0 &&
+                executar_tsp(&custos, &pontos) != 0)
+                rc_custos = 1;
         }
 
         grafo_liberar(&g);
