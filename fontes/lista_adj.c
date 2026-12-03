@@ -2,6 +2,10 @@
 
 #include <stdlib.h>
 
+/* Garante que o novo campo não aumente o tamanho do nó em 64 bits. */
+_Static_assert(sizeof(NoViz) == 2 * sizeof(int) + sizeof(void *),
+               "NoViz deve manter dois inteiros e um ponteiro");
+
 size_t lista_memoria(const ListaAdj *l)
 {
     if (!l)
@@ -30,17 +34,23 @@ ListaAdj *lista_criar(int n)
     return l;
 }
 
-int lista_inserir(ListaAdj *l, int u, int v)
+int lista_inserir_peso(ListaAdj *l, int u, int v, int peso)
 {
-    if (!l || u < 0 || u >= l->n || v < 0 || v >= l->n)
+    if (!l || u < 0 || u >= l->n || v < 0 || v >= l->n || peso <= 0)
         return 1;
     NoViz *no = malloc(sizeof(NoViz));
     if (!no)
         return 1;
     no->v = v;
+    no->peso = peso;
     no->prox = l->adj[u];
     l->adj[u] = no;
     return 0;
+}
+
+int lista_inserir(ListaAdj *l, int u, int v)
+{
+    return lista_inserir_peso(l, u, v, 1);
 }
 
 const NoViz *lista_vizinhos(const ListaAdj *l, int u)

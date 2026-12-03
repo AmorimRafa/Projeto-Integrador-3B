@@ -19,8 +19,9 @@ A malha viária da cidade é modelada como um grafo direcionado **G = (V, E)**:
 O grafo será representado de duas formas, para comparação de desempenho e
 memória:
 
-1. **Lista de adjacência** — `cabecalhos/lista_adj.h`
-2. **Matriz de adjacência** — `cabecalhos/matriz_adj.h`
+1. **Lista de adjacência** — `cabecalhos/lista_adj.h`. Na Fase II, cada nó
+   `NoViz` armazena o vértice destino e o peso da aresta.
+2. **Matriz de adjacência** — `cabecalhos/matriz_adj.h`.
 
 Ambas implementam as mesmas operações básicas (inserir/remover vértice e
 aresta, consultar vizinhos, liberar memória), o que permite comparar resultados

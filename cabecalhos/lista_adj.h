@@ -6,11 +6,13 @@
 /*
  * lista_adj.h — Lista de adjacência para grafo direcionado.
  * Cada vértice u tem uma lista encadeada dos seus sucessores v (u -> v).
+ * A partir da Fase II, cada nó também armazena o peso da aresta.
  */
 
 typedef struct NoViz
 {
-    int v; /* vértice destino */
+    int v;    /* vértice destino */
+    int peso; /* peso da aresta (milissegundos na Fase II) */
     struct NoViz *prox;
 } NoViz;
 
@@ -23,7 +25,10 @@ typedef struct
 /* Cria lista vazia para n vértices. Retorna NULL em erro de alocação. */
 ListaAdj *lista_criar(int n);
 
-/* Insere aresta u -> v. Retorna 0 em sucesso. */
+/* Insere aresta u -> v com peso > 0. Retorna 0 em sucesso. */
+int lista_inserir_peso(ListaAdj *l, int u, int v, int peso);
+
+/* Insere aresta u -> v com peso padrão 1 (compatibilidade com a Fase I). */
 int lista_inserir(ListaAdj *l, int u, int v);
 
 /* Retorna a cabeça da lista de sucessores de u (pode ser NULL). */

@@ -169,9 +169,27 @@ A validação detalhada será implementada na issue #48.
 
 Essas limitações devem constar na seção de ameaças à validade do artigo.
 
-## Próximas issues
+## Impacto na memória da lista
 
-- **#45** — adicionar `int peso` aos nós da lista de adjacência.
+O nó da lista passa a ser:
+
+```c
+typedef struct NoViz
+{
+    int v;    /* vértice destino */
+    int peso; /* peso da aresta */
+    struct NoViz *prox;
+} NoViz;
+```
+
+Em arquitetura de 64 bits, os dois inteiros ocupam 8 bytes e o ponteiro ocupa
+8 bytes, totalizando os mesmos **16 bytes** por aresta da Fase I. Assim, as
+métricas de memória da lista continuam comparáveis entre as duas fases.
+
+## Implementação nas issues
+
+- **#45** — concluída: `NoViz` armazena `int peso` e a lista oferece
+  `lista_inserir_peso`; `lista_inserir` mantém o peso padrão `1` da Fase I.
 - **#46** — usar a matriz inteira com `0` para ausência e peso positivo para
   presença.
 - **#47** — ler a terceira coluna dos arquivos de entrada.
