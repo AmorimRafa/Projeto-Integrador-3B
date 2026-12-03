@@ -11,7 +11,8 @@ A malha viária da cidade é modelada como um grafo direcionado **G = (V, E)**:
   - **Mão dupla:** duas arestas, `u → v` e `v → u`.
 - **Pesos:** não existem nesta fase (Fase I — topologia). O tempo de trânsito
   como peso entra na Fase II; as variáveis disponíveis para essa conversão são
-  analisadas em `documentacao/analise_variaveis_pesos.md`.
+  analisadas em `documentacao/analise_variaveis_pesos.md` e o modelo adotado
+  está em `documentacao/modelo_pesos.md`.
 
 ## Representações
 

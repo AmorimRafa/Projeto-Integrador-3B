@@ -50,6 +50,10 @@ gcc -Wall -Wextra -std=c11 -Icabecalhos -o grafo \
 
 # executa no dataset real (centro de SP)
 ./grafo dados/real/sp_centro.txt
+
+# gera a versão valorada da Fase II (tempo em milissegundos)
+python3 scripts/osm_para_grafo.py dados/real/sp_centro.osm \
+  dados/real/sp_centro_valorado.txt --valorado
 ```
 
 Testes:
@@ -76,8 +80,8 @@ cabecalhos/   headers (.h): graph, lista_adj, matriz_adj, io, dfs, scc,
 fontes/       implementações (.c) + main.c
 testes/       programas de teste (test_cfc, test_armadilha)
 dados/        toy/, gerados/ (desempenho), real/ (dataset OSM de SP)
-documentacao/ modelo, formato, datasets, analise_variaveis_pesos, armadilha,
-              testes, complexidade, metodologia, resultados
+documentacao/ modelo, formato, datasets, analise_variaveis_pesos, modelo_pesos,
+              armadilha, testes, complexidade, metodologia, resultados
 resultados/   resultados.csv + graficos/
 scripts/      gerar_grafo.c, gerar_graficos.c, osm_para_grafo.py
 compose.yml   ambiente docker (imagem gcc:15)

@@ -35,18 +35,35 @@
 **Primária:** OSMnx (opção 1 ou 2), gerando edge list **direcionado** no
 formato definido em `documentacao/formato_entrada.md`.
 
-**Pipeline de conversão** (a implementar em `scripts/`):
+**Pipeline de conversão** (`scripts/osm_para_grafo.py`):
 
 ```
-GraphML / osmnx graph → script Python → dados/real/<cidade>.txt
+extrato OSM (.osm) → script Python → dados/real/<cidade>.txt
 formato: "V E" na primeira linha, depois "u v" por aresta
 ```
+
+Com `--valorado`, o mesmo pipeline gera `u v peso`, com o tempo estimado de
+viagem em milissegundos:
 
 **Validação** (issue VALIDAR O DATASET ESCOLHIDO):
 - contar vértices/arestas e conferir com o relatório de origem;
 - garantir que os IDs estejam em `[0, V)`;
 - verificar conectividade e a "largest SCC";
 - rodar o CFC e conferir se o número de componentes é plausível.
+
+**Dataset valorado da Fase II:** `dados/real/sp_centro_valorado.txt`.
+
+```bash
+python3 scripts/osm_para_grafo.py \
+  dados/real/sp_centro.osm \
+  dados/real/sp_centro_valorado.txt \
+  --valorado
+```
+
+O arquivo mantém a mesma topologia de `sp_centro.txt` (6.039 vértices e 8.154
+arestas) e acrescenta o tempo estimado de viagem em milissegundos. O modelo
+completo, as velocidades padrão e as limitações estão em
+`documentacao/modelo_pesos.md`.
 
 **Variáveis para pesos (Fase II):** a disponibilidade de `lat`/`lon`,
 `highway`, `maxspeed`, `oneway`, `lanes` e `surface` no extrato, bem como as

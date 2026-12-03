@@ -4,12 +4,16 @@ Arquivo de texto (`.txt`), uma aresta por linha, no formato **edge list**:
 
 ```
 <n_vertices> <n_arestas>
-<u1> <v1>
-<u2> <v2>
+<u1> <v1> [peso1]
+<u2> <v2> [peso2]
 ...
 ```
 
-## Exemplo
+A terceira coluna é opcional. Sem ela, a aresta recebe peso `1`, preservando os
+arquivos e resultados da Fase I. Na Fase II, o peso é o tempo estimado de
+viagem em milissegundos, conforme `documentacao/modelo_pesos.md`.
+
+## Exemplo sem pesos
 
 ```
 4 5
@@ -22,16 +26,38 @@ Arquivo de texto (`.txt`), uma aresta por linha, no formato **edge list**:
 
 Grafo: `0 -> 1 -> 2 -> 0` (CFC de tamanho 3), `2 -> 3`, auto-laço `3 -> 3`.
 
+## Exemplo valorado
+
+```
+5 6
+0 1 1250
+1 2 900
+2 0 1500
+2 3 700
+3 4 1100
+4 4 500
+```
+
+O mesmo grafo toy, agora com pesos inteiros positivos em milissegundos.
+
 ## Regras
 
 - Vértices são inteiros em `[0, n_vertices)`.
 - Cada linha de aresta representa uma direção `u -> v`.
-- Rua de mão dupla: duas linhas, `u v` e `v u`.
+- Rua de mão dupla: duas linhas, `u v [peso]` e `v u [peso]`.
 - Linhas em branco ou começando com `#` são ignoradas (comentários).
+- Pesos são inteiros positivos; `0` é reservado para “aresta ausente” na
+  matriz e não deve aparecer como peso de uma aresta existente.
+- Pesos negativos, `NaN` e infinito são inválidos.
 - Arestas duplicadas são permitidas na entrada; a implementação pode
-  deduplicar ou contar multiplicidade (documentar na implementação).
+  deduplicar ou contar multiplicidade (documentar na implementação). Duplicatas
+  do mesmo par `(u, v)` com pesos diferentes são inconsistentes para a Fase II.
+- A unidade do peso é definida pelo modelo de ponderação; no dataset real da
+  Fase II, é milissegundos.
 
 ## Arquivos
 
 - `dados/toy/` — grafos pequenos com CFCs conhecidos, para testes.
-- `dados/real/` — malha viária real selecionada na issue de dataset.
+- `dados/toy/rotas_valoradas.txt` — versão valorada do grafo toy.
+- `dados/real/sp_centro.txt` — malha real sem pesos (Fase I).
+- `dados/real/sp_centro_valorado.txt` — malha real com pesos em ms (Fase II).

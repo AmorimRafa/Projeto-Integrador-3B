@@ -207,6 +207,7 @@ explicitados no artigo e, se possível, avaliados em análise de sensibilidade.
 
 ## Próximo passo
 
-A issue #44 deve formalizar a escolha acima, incluindo a unidade do peso, a
-tabela de velocidades padrão e a estratégia para gerar o arquivo valorado do
-centro de São Paulo.
+A issue #44 formaliza a escolha acima em `documentacao/modelo_pesos.md`,
+incluindo a unidade do peso, a tabela de velocidades padrão e a geração do
+arquivo valorado do centro de São Paulo em
+`dados/real/sp_centro_valorado.txt`.
