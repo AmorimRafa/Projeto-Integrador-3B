@@ -4,9 +4,9 @@
 
 O algoritmo de Dijkstra encontra o menor caminho, em tempo de viagem, entre um
 vértice de origem e os demais vértices alcançáveis do grafo valorado. Esta
-etapa implementa apenas a inicialização das estruturas; seleção do menor
-vértice, relaxamento, controle de visitados, reconstrução do caminho e consulta
-entram nas issues #50 a #54.
+etapa já implementa a inicialização das estruturas, a seleção do menor vértice
+e o relaxamento das arestas. O controle de visitados, a reconstrução do caminho
+e a consulta entre dois pontos entram nas issues #52 a #54.
 
 ## Estrutura
 
@@ -36,27 +36,75 @@ intervalo de `int`. `LLONG_MAX` representa um vértice ainda não alcançado.
 Retorna `NULL` se os parâmetros forem inválidos ou se alguma alocação falhar.
 `dijkstra_liberar` aceita `NULL` e libera todos os vetores.
 
+## Seleção do menor vértice
+
+`dijkstra_menor_vertice(d)` percorre todos os vértices, ignora os já visitados
+e devolve aquele com menor `dist`. Em caso de empate, escolhe o menor índice,
+o que mantém a execução determinística. Retorna `-1` quando:
+
+- todos os vértices já foram visitados; ou
+- os vértices restantes ainda estão com `dist == LLONG_MAX`, ou seja, são
+  inalcançáveis a partir da origem.
+
+A função não altera o estado: marcar o vértice como visitado continua sendo
+responsabilidade da etapa de controle de visitados (#52).
+
+## Relaxamento das arestas
+
+`dijkstra_relaxar_vizinhos(d, g, u)` percorre as arestas de saída de `u` e, para
+cada vizinho `v` ainda não visitado, verifica se:
+
+```text
+dist[u] + peso(u, v) < dist[v]
+```
+
+Quando a condição é verdadeira, atualiza `dist[v]` e define `pred[v] = u`. A
+função funciona tanto com lista quanto com matriz de adjacência:
+
+- na lista, percorre os sucessores de `u` em `O(grau(u))`;
+- na matriz, percorre a linha `u` em `O(V)`.
+
+O relaxamento ignora:
+
+- vizinhos já visitados, pois suas distâncias são definitivas;
+- arestas ausentes ou com peso não positivo;
+- somas que ultrapassariam `LLONG_MAX`.
+
+Se `u` já foi visitado ou ainda está inalcançável, a função não altera nada.
+A atualização de `visitado` continua sendo responsabilidade da issue #52.
+
 ## Complexidade
 
 - Inicialização: `O(V)` no tempo e `O(V)` na memória.
+- Seleção do menor vértice: `O(V)` por chamada, com busca linear.
+- Relaxamento: `O(grau(u))` na lista e `O(V)` na matriz.
 - A busca completa, nas próximas etapas, será `O(V² + E)` com seleção linear
   do menor vértice, adequada à matriz e à lista para o tamanho do dataset.
 
-## Teste
+## Testes
 
 ```bash
 gcc -Wall -Wextra -Icabecalhos -o /tmp/t7 testes/test_dijkstra_init.c \
-  fontes/dijkstra.c
+  fontes/dijkstra.c fontes/lista_adj.c fontes/matriz_adj.c
 /tmp/t7
+
+gcc -Wall -Wextra -Icabecalhos -o /tmp/t8 testes/test_dijkstra_selecao.c \
+  fontes/dijkstra.c fontes/lista_adj.c fontes/matriz_adj.c
+/tmp/t8
+
+gcc -Wall -Wextra -Icabecalhos -o /tmp/t9 testes/test_dijkstra_relaxamento.c \
+  fontes/dijkstra.c fontes/graph.c fontes/lista_adj.c fontes/matriz_adj.c
+/tmp/t9
 ```
 
-O teste verifica origem, distâncias iniciais, predecessores, vetor de
-visitados e rejeição de parâmetros inválidos.
+O primeiro teste verifica origem, distâncias iniciais, predecessores, vetor de
+visitados e rejeição de parâmetros inválidos. O segundo cobre a seleção do
+menor vértice, empates, vértices visitados e o caso sem alcançáveis. O terceiro
+compara o relaxamento nas representações por lista e matriz, cobre vizinhos já
+visitados, parâmetros inválidos e proteção contra overflow.
 
 ## Próximas issues
 
-- **#50** — selecionar o vértice de menor distância;
-- **#51** — relaxar as arestas;
 - **#52** — controlar os vértices visitados;
 - **#53** — reconstruir o menor caminho;
 - **#54** — expor a consulta de menor caminho entre dois pontos.

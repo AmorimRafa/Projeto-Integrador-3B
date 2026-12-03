@@ -41,7 +41,8 @@ Dentro do container:
 # compila o programa principal
 gcc -Wall -Wextra -std=c11 -Icabecalhos -o grafo \
   fontes/main.c fontes/io.c fontes/graph.c fontes/lista_adj.c fontes/matriz_adj.c \
-  fontes/scc.c fontes/armadilha.c fontes/dfs.c fontes/metricas.c fontes/registro.c
+  fontes/scc.c fontes/armadilha.c fontes/dfs.c fontes/metricas.c fontes/registro.c \
+  fontes/dijkstra.c
 
 # executa (grafo toy)
 ./grafo dados/toy/cfc_simples.txt            # lista de adjacência
@@ -76,6 +77,15 @@ gcc -Wall -Wextra -Icabecalhos -o /tmp/t5 testes/test_io_valorado.c \
 gcc -Wall -Wextra -Icabecalhos -o /tmp/t6 testes/test_validacao_pesos.c \
   fontes/io.c
 /tmp/t6
+gcc -Wall -Wextra -Icabecalhos -o /tmp/t7 testes/test_dijkstra_init.c \
+  fontes/dijkstra.c fontes/lista_adj.c fontes/matriz_adj.c
+/tmp/t7
+gcc -Wall -Wextra -Icabecalhos -o /tmp/t8 testes/test_dijkstra_selecao.c \
+  fontes/dijkstra.c fontes/lista_adj.c fontes/matriz_adj.c
+/tmp/t8
+gcc -Wall -Wextra -Icabecalhos -o /tmp/t9 testes/test_dijkstra_relaxamento.c \
+  fontes/dijkstra.c fontes/graph.c fontes/lista_adj.c fontes/matriz_adj.c
+/tmp/t9
 ```
 
 Gerar gráfico:
@@ -89,7 +99,7 @@ gcc -o /tmp/graf scripts/gerar_graficos.c
 
 ```
 cabecalhos/   headers (.h): graph, lista_adj, matriz_adj, io, dfs, scc,
-              armadilha, metricas, registro
+              armadilha, dijkstra, metricas, registro
 fontes/       implementações (.c) + main.c
 testes/       programas de teste (test_cfc, test_armadilha)
 dados/        toy/, gerados/ (desempenho), real/ (dataset OSM de SP)
