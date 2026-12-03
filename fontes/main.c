@@ -4,7 +4,8 @@
  *      grafo <arquivo.txt> [--matriz] --origem N --destino M
  *      grafo <arquivo.txt> [--matriz] --pontos <pontos.txt>
  * Carrega a malha viária. Com --origem/--destino, consulta o menor caminho;
- * com --pontos, carrega e valida os pontos de interesse da roteirização;
+ * com --pontos, carrega e valida os pontos de interesse da roteirização e
+ * calcula a matriz de custos entre eles;
  * caso contrário, roda Tarjan (CFCs) e análise de armadilhas.
  */
 #include <limits.h>
@@ -22,6 +23,7 @@
 #include "registro.h"
 #include "dijkstra.h"
 #include "pontos.h"
+#include "custos.h"
 
 static int ler_inteiro_nao_negativo(const char *texto, int *saida) {
     char *fim = NULL;
@@ -191,11 +193,58 @@ int main(int argc, char **argv)
             printf("Leitura+validacao dos pontos: %.2f ms\n", ms_pontos);
         }
 
+        /* modelo de custos: matriz K x K de menores tempos entre os pontos */
+        int rc_custos = -1;
+        if (rc == 0 && alcance == 0)
+        {
+            Cronometro t_custos;
+            cronometro_iniciar(&t_custos);
+            MatrizCustos custos;
+            rc_custos = custos_calcular(&g, &pontos, &custos);
+            double ms_custos = cronometro_ms(&t_custos);
+
+            if (rc_custos >= 0)
+            {
+                printf("\nMatriz de custos (segundos; linha = origem, "
+                       "coluna = destino):\n     ");
+                for (int j = 0; j < custos.k; j++)
+                    printf("%7d", j);
+                printf("\n");
+                for (int i = 0; i < custos.k; i++)
+                {
+                    printf("  %2d ", i);
+                    for (int j = 0; j < custos.k; j++)
+                    {
+                        if (custos.custo[i][j] == CUSTO_INFINITO)
+                            printf("%7s", "inf");
+                        else
+                            printf("%7.1f", custos.custo[i][j] / 1000.0);
+                    }
+                    printf("\n");
+                }
+
+                long long maior_dif = 0;
+                int assim = custos_pares_assimetricos(&custos, &maior_dif);
+                int total_pares = custos.k * (custos.k - 1) / 2;
+                printf("Pares assimetricos (ida != volta): %d de %d "
+                       "(maior diferenca: %.1f s)\n",
+                       assim, total_pares, maior_dif / 1000.0);
+            }
+            else
+            {
+                fprintf(stderr, "erro ao calcular a matriz de custos\n");
+            }
+            printf("Matriz de custos: %.2f ms (%d execucoes do Dijkstra)\n",
+                   ms_custos, pontos.qtd);
+            printf("Memoria da matriz de custos (pico): %zu bytes\n",
+                   custos_memoria(n));
+        }
+
         grafo_liberar(&g);
         free(U);
         free(V);
         free(P);
-        return (rc == 0 && alcance == 0) ? 0 : 1;
+        return (rc == 0 && alcance == 0 && rc_custos == 0) ? 0 : 1;
     }
 
     /* modo consulta: menor caminho entre dois vértices */

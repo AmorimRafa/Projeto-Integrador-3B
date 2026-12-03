@@ -196,5 +196,5 @@ percurso usa arestas existentes e soma exatamente o custo retornado.
 
 - **#56** — concluída: pontos de interesse definidos em
   `documentacao/pontos_interesse.md`.
-- **#57** — usar a consulta de menor caminho para montar a matriz de custos
-  entre os pontos de interesse.
+- **#57** — concluída: matriz de custos entre os pontos de interesse, com uma
+  execução do Dijkstra por origem (`documentacao/modelo_custos.md`).

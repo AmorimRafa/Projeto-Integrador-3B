@@ -39,6 +39,9 @@ do algoritmo de CFC sobre as duas representações.
 - Pontos de interesse (`cabecalhos/pontos.h`): depósito e paradas da frota
   para o Caixeiro Viajante, validados quanto ao intervalo, à repetição e ao
   alcance mútuo (mesma CFC). Ver `documentacao/pontos_interesse.md`.
+- Matriz de custos (`cabecalhos/custos.h`): menor tempo entre cada par de
+  pontos (Dijkstra) e custo de uma rota fechada, função objetivo do Caixeiro
+  Viajante. Ver `documentacao/modelo_custos.md`.
 
 ## Perguntas de negócio atendidas
 
