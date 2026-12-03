@@ -21,7 +21,8 @@ memória:
 
 1. **Lista de adjacência** — `cabecalhos/lista_adj.h`. Na Fase II, cada nó
    `NoViz` armazena o vértice destino e o peso da aresta.
-2. **Matriz de adjacência** — `cabecalhos/matriz_adj.h`.
+2. **Matriz de adjacência** — `cabecalhos/matriz_adj.h`. Na Fase II, `0`
+   indica aresta ausente e um valor positivo indica o peso da aresta.
 
 Ambas implementam as mesmas operações básicas (inserir/remover vértice e
 aresta, consultar vizinhos, liberar memória), o que permite comparar resultados

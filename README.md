@@ -65,6 +65,8 @@ gcc -Wall -Wextra -Icabecalhos -o /tmp/t2 testes/test_armadilha.c fontes/io.c fo
 /tmp/t2 dados/toy/cfc_simples.txt
 gcc -Wall -Wextra -Icabecalhos -o /tmp/t3 testes/test_lista_peso.c fontes/lista_adj.c
 /tmp/t3
+gcc -Wall -Wextra -Icabecalhos -o /tmp/t4 testes/test_matriz_peso.c fontes/matriz_adj.c
+/tmp/t4
 ```
 
 Gerar gráfico:

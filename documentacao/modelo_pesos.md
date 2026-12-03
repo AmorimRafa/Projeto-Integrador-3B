@@ -169,7 +169,7 @@ A validação detalhada será implementada na issue #48.
 
 Essas limitações devem constar na seção de ameaças à validade do artigo.
 
-## Impacto na memória da lista
+## Impacto na memória das representações
 
 O nó da lista passa a ser:
 
@@ -186,11 +186,16 @@ Em arquitetura de 64 bits, os dois inteiros ocupam 8 bytes e o ponteiro ocupa
 8 bytes, totalizando os mesmos **16 bytes** por aresta da Fase I. Assim, as
 métricas de memória da lista continuam comparáveis entre as duas fases.
 
+A matriz já usava células `int`; portanto, armazenar o peso não altera sua
+memória de `O(V²)`. A convenção é `0` para aresta ausente e um inteiro positivo
+para aresta presente. A consulta booleana continua disponível em
+`matriz_tem_aresta`, e `matriz_peso` devolve `0` quando a aresta não existe.
+
 ## Implementação nas issues
 
 - **#45** — concluída: `NoViz` armazena `int peso` e a lista oferece
   `lista_inserir_peso`; `lista_inserir` mantém o peso padrão `1` da Fase I.
-- **#46** — usar a matriz inteira com `0` para ausência e peso positivo para
-  presença.
+- **#46** — concluída: a matriz armazena pesos positivos, usa `0` para
+  ausência e oferece `matriz_inserir_peso` e `matriz_peso`.
 - **#47** — ler a terceira coluna dos arquivos de entrada.
 - **#48** — validar os invariantes acima.

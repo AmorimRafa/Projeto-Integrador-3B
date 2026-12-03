@@ -26,17 +26,25 @@ MatrizAdj *matriz_criar(int n) {
     return m;
 }
 
-int matriz_inserir(MatrizAdj *m, int u, int v) {
-    if (!m || u < 0 || u >= m->n || v < 0 || v >= m->n)
+int matriz_inserir_peso(MatrizAdj *m, int u, int v, int peso) {
+    if (!m || u < 0 || u >= m->n || v < 0 || v >= m->n || peso <= 0)
         return 1;
-    m->m[u][v] = 1;
+    m->m[u][v] = peso;
     return 0;
 }
 
-int matriz_tem_aresta(const MatrizAdj *m, int u, int v) {
+int matriz_inserir(MatrizAdj *m, int u, int v) {
+    return matriz_inserir_peso(m, u, v, 1);
+}
+
+int matriz_peso(const MatrizAdj *m, int u, int v) {
     if (!m || u < 0 || u >= m->n || v < 0 || v >= m->n)
         return 0;
     return m->m[u][v];
+}
+
+int matriz_tem_aresta(const MatrizAdj *m, int u, int v) {
+    return matriz_peso(m, u, v) > 0;
 }
 
 void matriz_liberar(MatrizAdj *m) {
