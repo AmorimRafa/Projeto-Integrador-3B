@@ -1,27 +1,28 @@
-
 # 🚇 Projeto Integrador 3B — Transportes Urbanos
 
 Projeto desenvolvido para a disciplina de **Teoria dos Grafos**, com o objetivo de aplicar conceitos de grafos na análise de problemas relacionados aos transportes urbanos e tráfego.
 
 ## 🎯 Objetivo
 
-Modelar uma rede de transportes urbanos utilizando grafos e desenvolver soluções computacionais em linguagem C para analisar sua conectividade e propriedades estruturais.
+Modelar uma rede de transportes urbanos utilizando grafos e desenvolver soluções computacionais em linguagem C para analisar sua conectividade, suas propriedades estruturais e a otimização de rotas.
 
 ## 📦 Escopo do Projeto
 
-O projeto será desenvolvido em duas fases:
+O projeto foi desenvolvido em duas fases:
 
 - **Fase I — Topologia e Conectividade:** construção das estruturas de dados, representação do grafo e análise de conectividade.
 - **Fase II — Análise de Rotas e Otimização:** inclusão de pesos e custos para análise de rotas e problemas de otimização.
 
-O problema específico está definido: **malha viária como grafo direcionado, com detecção de "armadilhas de trânsito" via CFCs (Tarjan)**.
+O problema específico: **malha viária como grafo direcionado, com detecção de "armadilhas de trânsito" via CFCs (Tarjan)** na Fase I, e **roteirização de uma frota (Caixeiro Viajante) sobre a malha valorada** na Fase II.
 
 ## 🧩 Tecnologias
 
 - Linguagem C (C11)
+- Python 3 (scripts de preparação de dados e gráficos)
 - Docker / docker compose (imagem `gcc:15`)
 - Git e GitHub
 - GitHub Issues e branches
+- Dados do OpenStreetMap (extrato do centro de São Paulo)
 
 ## 🚀 Como compilar e executar (do zero)
 
@@ -44,18 +45,28 @@ gcc -Wall -Wextra -std=c11 -Icabecalhos -o grafo \
   fontes/scc.c fontes/armadilha.c fontes/dfs.c fontes/metricas.c fontes/registro.c \
   fontes/dijkstra.c fontes/pontos.c fontes/custos.c fontes/tsp.c
 
-# executa (grafo toy)
+# alternativa: compila tudo com o Makefile (gera ./a.out, usa -Werror)
+make
+```
+
+### Fase I — Topologia e conectividade
+
+```bash
 ./grafo dados/toy/cfc_simples.txt            # lista de adjacência
 ./grafo dados/toy/cfc_simples.txt --matriz   # matriz de adjacência
 ./grafo dados/toy/cfc_simples.txt --comparar # memória lado a lado
 
-# executa no dataset real (centro de SP)
+# dataset real (centro de SP)
 ./grafo dados/real/sp_centro.txt
+```
 
-# executa no dataset real valorado (tempo em milissegundos)
+### Fase II — Rotas e otimização
+
+```bash
+# dataset real valorado (tempo de viagem em milissegundos)
 ./grafo dados/real/sp_centro_valorado.txt
 
-# consulta o menor caminho entre dois vértices (custo em ms e percurso)
+# menor caminho entre dois vértices (custo em ms e percurso)
 ./grafo dados/toy/rotas_valoradas.txt --origem 0 --destino 3
 ./grafo dados/toy/rotas_valoradas.txt --matriz --origem 0 --destino 3
 
@@ -66,23 +77,40 @@ gcc -Wall -Wextra -std=c11 -Icabecalhos -o grafo \
 # resolve o Caixeiro Viajante da frota (força bruta x backtracking, k = 3..12)
 # e grava os tempos em resultados/tsp.csv
 ./grafo dados/real/sp_centro_valorado.txt --pontos dados/pontos/sp_centro_pontos.txt --tsp
-
-# regenera o arquivo de pontos de interesse a partir do extrato OSM
-python3 scripts/gerar_pontos_interesse.py dados/real/sp_centro.osm \
-  dados/pontos/sp_centro_pontos.txt
-
-# gera a versão valorada da Fase II (tempo em milissegundos)
-python3 scripts/osm_para_grafo.py dados/real/sp_centro.osm \
-  dados/real/sp_centro_valorado.txt --valorado
 ```
 
-Testes:
+Opções da linha de comando:
+
+| Opção | Efeito |
+|---|---|
+| `--matriz` | usa matriz de adjacência (padrão: lista de adjacência) |
+| `--comparar` | compara lista x matriz (memória e tempo) |
+| `--origem N --destino M` | menor caminho entre dois vértices (Dijkstra); devem ser usadas juntas |
+| `--pontos <arquivo>` | carrega e valida os pontos de interesse e calcula a matriz de custos |
+| `--tsp` | resolve o Caixeiro Viajante (exige `--pontos`) |
+
+### Geração dos dados
 
 ```bash
+# versão valorada da Fase II (tempo em milissegundos)
+python3 scripts/osm_para_grafo.py dados/real/sp_centro.osm \
+  dados/real/sp_centro_valorado.txt --valorado
+
+# arquivo de pontos de interesse a partir do extrato OSM
+python3 scripts/gerar_pontos_interesse.py dados/real/sp_centro.osm \
+  dados/pontos/sp_centro_pontos.txt
+```
+
+### Testes
+
+```bash
+# Fase I
 gcc -Wall -Wextra -Icabecalhos -o /tmp/t1 testes/test_cfc.c fontes/io.c fontes/lista_adj.c fontes/matriz_adj.c fontes/graph.c fontes/scc.c fontes/dfs.c
 /tmp/t1 dados/toy/cfc_simples.txt 3
 gcc -Wall -Wextra -Icabecalhos -o /tmp/t2 testes/test_armadilha.c fontes/io.c fontes/lista_adj.c fontes/scc.c fontes/armadilha.c
 /tmp/t2 dados/toy/cfc_simples.txt
+
+# Fase II — grafo valorado (lista, matriz, leitura e validação de pesos)
 gcc -Wall -Wextra -Icabecalhos -o /tmp/t3 testes/test_lista_peso.c fontes/lista_adj.c
 /tmp/t3
 gcc -Wall -Wextra -Icabecalhos -o /tmp/t4 testes/test_matriz_peso.c fontes/matriz_adj.c
@@ -93,6 +121,8 @@ gcc -Wall -Wextra -Icabecalhos -o /tmp/t5 testes/test_io_valorado.c \
 gcc -Wall -Wextra -Icabecalhos -o /tmp/t6 testes/test_validacao_pesos.c \
   fontes/io.c
 /tmp/t6
+
+# Fase II — Dijkstra (inicialização, seleção, relaxamento, execução, caminho, validação)
 gcc -Wall -Wextra -Icabecalhos -o /tmp/t7 testes/test_dijkstra_init.c \
   fontes/dijkstra.c fontes/lista_adj.c fontes/matriz_adj.c
 /tmp/t7
@@ -111,6 +141,8 @@ gcc -Wall -Wextra -Icabecalhos -o /tmp/t11 testes/test_dijkstra_caminho.c \
 gcc -Wall -Wextra -Icabecalhos -o /tmp/t12 testes/test_dijkstra_validacao.c \
   fontes/dijkstra.c fontes/graph.c fontes/lista_adj.c fontes/matriz_adj.c
 /tmp/t12
+
+# Fase II — roteirização (pontos, matriz de custos, TSP)
 gcc -Wall -Wextra -Icabecalhos -o /tmp/t13 testes/test_pontos.c fontes/pontos.c \
   fontes/scc.c fontes/graph.c fontes/lista_adj.c fontes/matriz_adj.c
 /tmp/t13
@@ -124,7 +156,7 @@ gcc -Wall -Wextra -Icabecalhos -o /tmp/t15 testes/test_tsp.c fontes/tsp.c \
 /tmp/t15
 ```
 
-Gerar gráfico:
+Gerar gráficos:
 
 ```bash
 gcc -o /tmp/graf scripts/gerar_graficos.c
@@ -137,26 +169,102 @@ gcc -o /tmp/graf scripts/gerar_graficos.c
 cabecalhos/   headers (.h): graph, lista_adj, matriz_adj, io, dfs, scc,
               armadilha, dijkstra, pontos, custos, tsp, metricas, registro
 fontes/       implementações (.c) + main.c
-testes/       programas de teste (test_cfc, test_armadilha)
-dados/        toy/, gerados/ (desempenho), real/ (dataset OSM de SP),
+testes/       programas de teste (Fase I: test_cfc, test_armadilha;
+              Fase II: pesos, Dijkstra, pontos, custos e TSP)
+dados/        toy/ (grafos pequenos e pontos de teste), gerados/ (desempenho),
+              real/ (dataset OSM de SP, com versão valorada),
               pontos/ (pontos de interesse da roteirização)
-documentacao/ modelo, formato, datasets, analise_variaveis_pesos, modelo_pesos,
-              armadilha, testes, complexidade, metodologia, resultados,
-              dijkstra, pontos_interesse, modelo_custos, tsp
+documentacao/ modelo, formato_entrada, datasets, armadilha, metodologia,
+              analise_complexidade, testes_desempenho, resultados,
+              analise_variaveis_pesos, modelo_pesos, dijkstra,
+              pontos_interesse, modelo_custos, tsp
 resultados/   resultados.csv, tsp.csv + graficos/
-scripts/      gerar_grafo.c, gerar_graficos.c, osm_para_grafo.py,
-              gerar_pontos_interesse.py
+scripts/      gerar_grafo.c, gerar_graficos.c/.py, analise_sp.c,
+              osm_para_grafo.py, gerar_pontos_interesse.py
+Makefile      compilação alternativa (gera a.out)
 compose.yml   ambiente docker (imagem gcc:15)
 ```
 
-## 🔬 Fase I — Atividades Previstas
+## 🔬 Fase I — Topologia e Conectividade
 
 - Definição do problema e do dataset.
-- Modelagem da rede de transportes como um grafo.
+- Modelagem da rede de transportes como um grafo direcionado.
 - Implementação de lista e matriz de adjacência.
-- Implementação de algoritmos de busca.
+- Implementação de algoritmos de busca (DFS).
 - Análise de conectividade forte utilizando o algoritmo de Tarjan.
+- Detecção de **armadilhas de trânsito** (CFCs terminais).
 - Comparação de desempenho e consumo de memória.
+
+## 🛣️ Fase II — Análise de Rotas e Otimização
+
+A Fase II reaproveita a topologia da Fase I e acrescenta **pesos nas arestas**, **menor caminho** e um **problema de otimização NP-difícil** sobre a malha viária.
+
+### 1. Modelo de pesos
+
+- As arestas são valoradas pelo **tempo estimado de viagem**, em **milissegundos inteiros** (`w(e) ≥ 1`).
+- Cálculo: distância Haversine entre nós consecutivos da via ÷ velocidade (`maxspeed` do OSM, ou velocidade padrão da classe `highway`).
+- O arquivo valorado (`dados/real/sp_centro_valorado.txt`) tem **os mesmos 6.039 vértices e 8.154 arestas** do grafo da Fase I.
+- Lista e matriz de adjacência passaram a armazenar pesos; a leitura e a validação de consistência dos pesos foram implementadas.
+- Detalhes em `documentacao/analise_variaveis_pesos.md` e `documentacao/modelo_pesos.md`.
+
+### 2. Algoritmo de Dijkstra
+
+- Estruturas de distância, predecessores e visitados; seleção do menor vértice; relaxamento de arestas; controle de visitados; reconstrução do caminho.
+- Funciona com **lista e matriz de adjacência**.
+- Consulta de menor caminho entre dois pontos via `--origem` e `--destino` (custo em ms e percurso).
+- Resultados **validados contra Floyd-Warshall** (`testes/test_dijkstra_validacao.c`).
+- Detalhes em `documentacao/dijkstra.md`.
+
+### 3. Pontos de interesse da roteirização
+
+- Conjunto `P` de **K pontos** (`2 ≤ K ≤ 16`): um **depósito** (garagem da frota) e as **paradas** a visitar.
+- O arquivo real usa **K = 12** locais da região da Paulista / Consolação / Bela Vista (MASP, Parque Trianon, Estação Consolação, Mackenzie, etc.), associados à interseção mais próxima da maior CFC.
+- Todos os pontos precisam estar na **mesma CFC** para que exista rota fechada. Essa condição é verificada reaproveitando o **Tarjan da Fase I**.
+- Detalhes em `documentacao/pontos_interesse.md`.
+
+### 4. Modelo de custos
+
+- O custo entre dois pontos é o **menor tempo de viagem** entre eles, calculado pelo Dijkstra.
+- Executa-se **um Dijkstra por ponto de origem** (K execuções, e não K²) para montar a matriz de custos `K × K`.
+- Como há vias de mão única, `c(i, j) ≠ c(j, i)`: o problema é um **TSP assimétrico (ATSP)**.
+- Função objetivo: minimizar o tempo total do circuito fechado que sai do depósito, visita todas as paradas uma vez e retorna.
+- Detalhes em `documentacao/modelo_custos.md`.
+
+### 5. Caixeiro Viajante da frota (solução exata)
+
+Duas soluções exatas, com o depósito fixo (`(K-1)!` rotas candidatas):
+
+| Método | Ideia | Limite |
+|---|---|---|
+| **Força bruta** | enumera todas as permutações (próxima permutação lexicográfica, sem recursão) | `k ≤ 12` |
+| **Backtracking com poda** (branch and bound) | constrói a rota parada a parada e descarta ramos que já não superam a melhor rota conhecida | `k ≤ 16` |
+
+Os dois métodos retornam o **mesmo custo ótimo**, o que é conferido pelo programa. Detalhes em `documentacao/tsp.md`.
+
+#### Resultados no recorte real (lista de adjacência)
+
+| k | Custo ótimo | Força bruta (ms) | Rotas (FB) | Backtracking (ms) | Nós (BT) |
+|---:|---:|---:|---:|---:|---:|
+| 3 | 369,4 s | 0,00 | 2 | 0,00 | 5 |
+| 4 | 451,9 s | 0,00 | 6 | 0,00 | 16 |
+| 5 | 507,4 s | 0,00 | 24 | 0,00 | 63 |
+| 6 | 737,2 s | 0,01 | 120 | 0,01 | 192 |
+| 7 | 806,8 s | 0,03 | 720 | 0,03 | 876 |
+| 8 | 856,3 s | 0,19 | 5.040 | 0,10 | 3.259 |
+| 9 | 1.138,4 s | 1,63 | 40.320 | 0,97 | 21.114 |
+| 10 | 1.253,0 s | 18,05 | 362.880 | 5,02 | 127.433 |
+| 11 | 1.315,1 s | 234,82 | 3.628.800 | 32,68 | 677.050 |
+| 12 | 1.405,4 s | 3.085,49 | 39.916.800 | 367,25 | 4.742.443 |
+
+Principais conclusões:
+
+- **Crescimento fatorial:** passar de `k` para `k + 1` multiplica o trabalho por ≈ `k + 1`; `k = 13` levaria ≈ 40 s e `k = 16` levaria dias, o que justifica o limite adotado e motiva heurísticas para instâncias maiores.
+- **Efeito da poda:** em `k = 12`, o backtracking expande 4,7 milhões de nós contra 39,9 milhões de rotas da força bruta e é ≈ 8,4× mais rápido. A poda reduz a base, mas não muda a classe de complexidade.
+- **Assimetria:** a rota ótima e o seu sentido inverso têm custos diferentes; um modelo simétrico daria uma estimativa errada.
+- **Memória:** desprezível (≈ 340 bytes de estruturas auxiliares em `k = 12`). O gargalo é o tempo, não a memória.
+- **Rota ótima com 12 pontos:** 1.405,4 s (≈ 23,4 min). Os tempos por trecho estão em `documentacao/tsp.md`.
+
+Os tempos medidos ficam em `resultados/tsp.csv`.
 
 ## 👥 Integrantes
 
@@ -169,9 +277,11 @@ compose.yml   ambiente docker (imagem gcc:15)
 
 ## 📌 Status do Projeto
 
-✅ Fase I concluída. 🚧 Fase II em andamento — modelagem de pesos, Dijkstra e
-roteirização da frota.
+✅ Fase I concluída.
+✅ Fase II concluída — modelagem de pesos, Dijkstra, pontos de interesse, matriz de custos e Caixeiro Viajante da frota (força bruta x backtracking).
 
 ## 📄 Documentação
 
-O projeto contará com um artigo científico no padrão SBC, conforme as exigências da disciplina.
+A documentação técnica está em `documentacao/`. Para a Fase II, veja em especial `modelo_pesos.md`, `dijkstra.md`, `pontos_interesse.md`, `modelo_custos.md` e `tsp.md`.
+
+O projeto contará com um artigo científico no padrão SBC, conforme as exigências da disciplina (versão da Fase I: `artigo_armadilhas_de_transito_fase_1.pdf`).
