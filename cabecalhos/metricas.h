@@ -1,18 +1,19 @@
+/* cabecalhos/metricas.h */
 #ifndef METRICAS_H
 #define METRICAS_H
+
+#ifndef _POSIX_C_SOURCE
+#define _POSIX_C_SOURCE 199309L
+#endif
 #include <time.h>
 
-/*
- * metricas.h — Medição de tempo de execução (Fase I: desempenho).
- */
-typedef struct
-{
-    clock_t inicio;
+typedef struct {
+    struct timespec ts_inicio;
+    clock_t clk_inicio;
+    int usando_monotonic;
 } Cronometro;
 
 void cronometro_iniciar(Cronometro *c);
+double cronometro_ms(const Cronometro *c);
 
-/* Retorna o tempo decorrido em milissegundos desde o inicio. */
-double cronometro_ms(Cronometro *c);
-
-#endif
+#endif /* METRICAS_H */
