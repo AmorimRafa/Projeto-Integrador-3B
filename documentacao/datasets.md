@@ -47,3 +47,8 @@ formato: "V E" na primeira linha, depois "u v" por aresta
 - garantir que os IDs estejam em `[0, V)`;
 - verificar conectividade e a "largest SCC";
 - rodar o CFC e conferir se o número de componentes é plausível.
+
+**Variáveis para pesos (Fase II):** a disponibilidade de `lat`/`lon`,
+`highway`, `maxspeed`, `oneway`, `lanes` e `surface` no extrato, bem como as
+limitações de cada uma, está documentada em
+`documentacao/analise_variaveis_pesos.md`.
