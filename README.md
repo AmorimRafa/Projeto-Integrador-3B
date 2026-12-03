@@ -73,6 +73,9 @@ gcc -Wall -Wextra -Icabecalhos -o /tmp/t4 testes/test_matriz_peso.c fontes/matri
 gcc -Wall -Wextra -Icabecalhos -o /tmp/t5 testes/test_io_valorado.c \
   fontes/io.c fontes/graph.c fontes/lista_adj.c fontes/matriz_adj.c
 /tmp/t5
+gcc -Wall -Wextra -Icabecalhos -o /tmp/t6 testes/test_validacao_pesos.c \
+  fontes/io.c
+/tmp/t6
 ```
 
 Gerar gráfico:

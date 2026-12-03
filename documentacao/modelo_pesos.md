@@ -155,7 +155,24 @@ O grafo valorado deve satisfazer:
 7. O grafo pode ser desconexo; isso não é inconsistência, apenas limita o
    conjunto de rotas alcançáveis.
 
-A validação detalhada será implementada na issue #48.
+A validação é feita em duas etapas, antes de construir o grafo:
+
+- `io_validar_pesos` rejeita vetor de pesos ausente, pesos zero ou negativos;
+- `io_validar_duplicadas_valoradas` rejeita o mesmo par `(u, v)` com pesos
+  diferentes.
+
+A validação dos extremos continua em `io_validar_vertices`. As demais
+condições são consequência dessas verificações e das estruturas escolhidas:
+a matriz usa `0` para ausência, e lista e matriz são construídas a partir dos
+mesmos vetores `U`, `V` e `P`. O grafo pode ser desconexo, o que apenas limita
+as rotas alcançáveis.
+
+## Complexidade da validação
+
+- `io_validar_pesos`: `O(E)`.
+- `io_validar_duplicadas_valoradas`: `O(E²)` no pior caso, pois compara cada
+  par de arestas. Para o dataset atual (8.154 arestas), o custo é de dezenas
+  de milissegundos e não compromete a execução.
 
 ## Complexidade da conversão
 
@@ -208,4 +225,5 @@ para aresta presente. A consulta booleana continua disponível em
   ausência e oferece `matriz_inserir_peso` e `matriz_peso`.
 - **#47** — concluída: o leitor carrega a terceira coluna, o grafo aceita
   arestas valoradas e o programa preserva os pesos ao construir lista/matriz.
-- **#48** — validar os invariantes acima.
+- **#48** — concluída: pesos positivos e duplicadas coerentes são validados
+  antes da construção do grafo.

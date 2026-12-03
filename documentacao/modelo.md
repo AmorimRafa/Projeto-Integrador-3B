@@ -9,10 +9,10 @@ A malha viária da cidade é modelada como um grafo direcionado **G = (V, E)**:
 - **Arestas (E):** trechos de rua *direcionados* entre duas interseções.
   - **Mão única:** uma aresta `u → v`.
   - **Mão dupla:** duas arestas, `u → v` e `v → u`.
-- **Pesos:** não existem nesta fase (Fase I — topologia). O tempo de trânsito
-  como peso entra na Fase II; as variáveis disponíveis para essa conversão são
-  analisadas em `documentacao/analise_variaveis_pesos.md` e o modelo adotado
-  está em `documentacao/modelo_pesos.md`.
+- **Pesos:** na Fase II, cada aresta recebe o tempo estimado de viagem em
+  milissegundos. As variáveis disponíveis para a conversão são analisadas em
+  `documentacao/analise_variaveis_pesos.md` e o modelo adotado está em
+  `documentacao/modelo_pesos.md`.
 
 ## Representações
 
@@ -33,6 +33,8 @@ do algoritmo de CFC sobre as duas representações.
 - `Grafo` (`cabecalhos/graph.h`): contêiner com contagem de vértices/arestas e a
   representação escolhida.
 - Tarjan (`cabecalhos/scc.h`): encontra as Componentes Fortemente Conexas.
+- Dijkstra (`cabecalhos/dijkstra.h`): mantém distâncias, predecessores e
+  vértices visitados para a busca de menor caminho valorada.
 
 ## Perguntas de negócio atendidas
 

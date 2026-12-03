@@ -156,6 +156,40 @@ int io_validar_vertices(const int *U, const int *V, int n_arestas, int n_vertice
     return 0;
 }
 
+int io_validar_pesos(const int *P, int n_arestas) {
+    if (n_arestas > 0 && !P) {
+        fprintf(stderr, "io: vetor de pesos ausente\n");
+        return 1;
+    }
+    for (int i = 0; i < n_arestas; i++) {
+        if (P[i] <= 0) {
+            fprintf(stderr, "io: peso invalido na aresta %d: %d\n", i, P[i]);
+            return 1;
+        }
+    }
+    return 0;
+}
+
+int io_validar_duplicadas_valoradas(const int *U, const int *V, const int *P,
+                                    int n_arestas) {
+    if (n_arestas > 0 && (!U || !V || !P)) {
+        fprintf(stderr, "io: vetores ausentes na validacao de duplicadas\n");
+        return 1;
+    }
+    for (int i = 0; i < n_arestas; i++) {
+        for (int j = 0; j < i; j++) {
+            if (U[i] == U[j] && V[i] == V[j] && P[i] != P[j]) {
+                fprintf(stderr,
+                        "io: aresta duplicada inconsistente %d -> %d "
+                        "(pesos %d e %d)\n",
+                        U[i], V[i], P[j], P[i]);
+                return 1;
+            }
+        }
+    }
+    return 0;
+}
+
 int io_processar_arestas(const int *U, const int *V, int n_arestas,
                          int *auto_lacos, int *duplicadas) {
     *auto_lacos = 0;

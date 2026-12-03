@@ -46,6 +46,14 @@ int main(int argc, char **argv)
         free(P);
         return 2;
     }
+    if (io_validar_pesos(P, m) != 0 ||
+        io_validar_duplicadas_valoradas(U, V, P, m) != 0)
+    {
+        free(U);
+        free(V);
+        free(P);
+        return 2;
+    }
     io_processar_arestas(U, V, m, &loops, &dups);
     double ms_leitura = cronometro_ms(&t_leitura);
     printf("Leitura+validacao: %.2f ms\n", ms_leitura);

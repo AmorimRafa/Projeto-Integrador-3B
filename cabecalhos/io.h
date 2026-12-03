@@ -25,6 +25,14 @@ int io_ler_arestas_valoradas(const char *caminho, int *n_vertices,
 /* Valida que todos os endpoints estão em [0, n_vertices). Retorna 0 se ok. */
 int io_validar_vertices(const int *U, const int *V, int n_arestas, int n_vertices);
 
+/* Verifica se todos os pesos são inteiros positivos. Retorna 0 se ok. */
+int io_validar_pesos(const int *P, int n_arestas);
+
+/* Verifica se há arestas duplicadas com pesos inconsistentes.
+ * Retorna 0 se ok. */
+int io_validar_duplicadas_valoradas(const int *U, const int *V, const int *P,
+                                    int n_arestas);
+
 /* Processa as arestas: conta auto-laços e duplicadas (par origem,destino).
  * duplicadas: quantos pares se repetem. Retorna 0 em sucesso. */
 int io_processar_arestas(const int *U, const int *V, int n_arestas,

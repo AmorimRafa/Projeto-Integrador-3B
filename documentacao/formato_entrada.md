@@ -55,8 +55,9 @@ O mesmo grafo toy, agora com pesos inteiros positivos em milissegundos.
 - A unidade do peso é definida pelo modelo de ponderação; no dataset real da
   Fase II, é milissegundos.
 - O leitor aceita duas ou três colunas por aresta; campos extras ou valores
-  não inteiros tornam a linha inválida. A consistência dos pesos é validada
-  separadamente.
+  não inteiros tornam a linha inválida.
+- Pesos devem ser inteiros positivos. Duplicatas do mesmo par `(u, v)` só são
+  aceitas com o mesmo peso; caso contrário, o grafo é inconsistente.
 
 ## Arquivos
 
