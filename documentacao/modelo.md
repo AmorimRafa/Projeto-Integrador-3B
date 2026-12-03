@@ -34,8 +34,8 @@ do algoritmo de CFC sobre as duas representações.
   representação escolhida.
 - Tarjan (`cabecalhos/scc.h`): encontra as Componentes Fortemente Conexas.
 - Dijkstra (`cabecalhos/dijkstra.h`): mantém distâncias, predecessores e
-  vértices visitados, executa a busca de menor caminho valorada e reconstrói a
-  sequência de vértices do caminho encontrado.
+  vértices visitados, executa a busca de menor caminho valorada, reconstrói a
+  sequência de vértices e consulta custo/percurso entre pares origem-destino.
 
 ## Perguntas de negócio atendidas
 

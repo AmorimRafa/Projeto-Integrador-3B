@@ -4,9 +4,10 @@
 
 O algoritmo de Dijkstra encontra o menor caminho, em tempo de viagem, entre um
 vértice de origem e os demais vértices alcançáveis do grafo valorado. Esta
-etapa já implementa a inicialização das estruturas, a seleção do menor vértice,
-o relaxamento das arestas, o controle de visitados e a reconstrução do caminho.
-A consulta de menor caminho entre dois pontos fica para a issue #54.
+etapa implementa a inicialização das estruturas, a seleção do menor vértice, o
+relaxamento das arestas, o controle de visitados, a reconstrução do caminho e a
+consulta de menor caminho entre dois pontos. A validação dos resultados é feita
+contra Floyd-Warshall em `testes/test_dijkstra_validacao.c`.
 
 ## Estrutura
 
@@ -111,6 +112,33 @@ caminho, ou `-1` se:
 O caminho trivial `origem == destino` retorna `1` e grava apenas a origem. A
 função não aloca memória e não altera a estrutura do Dijkstra.
 
+## Consulta entre dois pontos
+
+`dijkstra_consultar_caminho(g, origem, destino, &custo, caminho, capacidade)`
+encapsula o fluxo completo:
+
+1. valida o grafo, os vértices e o buffer de saída;
+2. inicializa o Dijkstra com `dijkstra_iniciar`;
+3. executa a busca com `dijkstra_executar`;
+4. reconstrói o percurso com `dijkstra_reconstruir_caminho`;
+5. devolve a quantidade de vértices e grava o custo total em `*custo`.
+
+O retorno é a quantidade de vértices do caminho, ou `-1` se o destino for
+inalcançável, houver parâmetros inválidos, a capacidade for insuficiente ou
+ocorrer falha de alocação. Em sucesso, `*custo` recebe a distância total; em
+falha, recebe `LLONG_MAX`. O caso `origem == destino` é resolvido diretamente
+com custo `0` e caminho de um vértice.
+
+No programa principal, a consulta pode ser feita pela linha de comando:
+
+```bash
+./grafo dados/toy/rotas_valoradas.txt --origem 0 --destino 3
+./grafo dados/toy/rotas_valoradas.txt --matriz --origem 0 --destino 3
+```
+
+A saída apresenta o custo total em milissegundos e a sequência de vértices do
+percurso.
+
 ## Complexidade
 
 - Inicialização: `O(V)` no tempo e `O(V)` na memória.
@@ -120,6 +148,8 @@ função não aloca memória e não altera a estrutura do Dijkstra.
   adequada à matriz e à lista para o tamanho do dataset.
 - Reconstrução do caminho: `O(V)` no pior caso, pois percorre a cadeia de
   predecessores uma vez.
+- Consulta entre dois pontos: `O(V² + E)` por par, pois executa o Dijkstra
+  completo, com memória `O(V)`.
 
 ## Testes
 
@@ -143,6 +173,10 @@ gcc -Wall -Wextra -Icabecalhos -o /tmp/t10 testes/test_dijkstra_execucao.c \
 gcc -Wall -Wextra -Icabecalhos -o /tmp/t11 testes/test_dijkstra_caminho.c \
   fontes/dijkstra.c fontes/graph.c fontes/lista_adj.c fontes/matriz_adj.c
 /tmp/t11
+
+gcc -Wall -Wextra -Icabecalhos -o /tmp/t12 testes/test_dijkstra_validacao.c \
+  fontes/dijkstra.c fontes/graph.c fontes/lista_adj.c fontes/matriz_adj.c
+/tmp/t12
 ```
 
 O primeiro teste verifica origem, distâncias iniciais, predecessores, vetor de
@@ -153,8 +187,11 @@ visitados, parâmetros inválidos e proteção contra overflow. O quarto valida 
 execução completa, a não repetição de vértices já processados e o tratamento de
 inalcançáveis. O quinto verifica a reconstrução dos caminhos, o caminho
 trivial, capacidade insuficiente, destino inalcançável, ciclo de predecessores
-e parâmetros inválidos.
+e parâmetros inválidos. O sexto compara todos os pares de vértices com
+Floyd-Warshall em grafos de teste variados, incluindo linha, ciclo, estrela,
+empates, pesos que ultrapassam `int` e grafos aleatórios; também confere se o
+percurso usa arestas existentes e soma exatamente o custo retornado.
 
 ## Próxima issue
 
-- **#54** — expor a consulta de menor caminho entre dois pontos.
+- **#56** — definir os pontos de interesse para roteirização.

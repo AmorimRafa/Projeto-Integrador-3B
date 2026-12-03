@@ -154,6 +154,44 @@ int dijkstra_reconstruir_caminho(const Dijkstra *d, int destino, int *caminho,
     return qtd;
 }
 
+int dijkstra_consultar_caminho(const Grafo *g, int origem, int destino,
+                               long long *custo, int *caminho, int capacidade) {
+    if (custo) *custo = LLONG_MAX;
+    if (!g || !g->dados || !custo || !caminho || capacidade <= 0) return -1;
+    if (g->repr != REPR_LISTA && g->repr != REPR_MATRIZ) return -1;
+    if (g->n_vertices <= 0) return -1;
+    if (origem < 0 || origem >= g->n_vertices || destino < 0 ||
+        destino >= g->n_vertices)
+        return -1;
+
+    if (origem == destino) {
+        caminho[0] = origem;
+        *custo = 0;
+        return 1;
+    }
+
+    Dijkstra *d = dijkstra_iniciar(g->n_vertices, origem);
+    if (!d) return -1;
+    if (dijkstra_executar(d, g) != 0) {
+        dijkstra_liberar(d);
+        return -1;
+    }
+    if (d->dist[destino] == LLONG_MAX) {
+        dijkstra_liberar(d);
+        return -1;
+    }
+
+    int qtd = dijkstra_reconstruir_caminho(d, destino, caminho, capacidade);
+    if (qtd < 0) {
+        dijkstra_liberar(d);
+        return -1;
+    }
+
+    *custo = d->dist[destino];
+    dijkstra_liberar(d);
+    return qtd;
+}
+
 void dijkstra_liberar(Dijkstra *d) {
     if (!d) return;
     free(d->dist);

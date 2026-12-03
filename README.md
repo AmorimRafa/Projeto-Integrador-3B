@@ -55,6 +55,10 @@ gcc -Wall -Wextra -std=c11 -Icabecalhos -o grafo \
 # executa no dataset real valorado (tempo em milissegundos)
 ./grafo dados/real/sp_centro_valorado.txt
 
+# consulta o menor caminho entre dois vértices (custo em ms e percurso)
+./grafo dados/toy/rotas_valoradas.txt --origem 0 --destino 3
+./grafo dados/toy/rotas_valoradas.txt --matriz --origem 0 --destino 3
+
 # gera a versão valorada da Fase II (tempo em milissegundos)
 python3 scripts/osm_para_grafo.py dados/real/sp_centro.osm \
   dados/real/sp_centro_valorado.txt --valorado
@@ -92,6 +96,9 @@ gcc -Wall -Wextra -Icabecalhos -o /tmp/t10 testes/test_dijkstra_execucao.c \
 gcc -Wall -Wextra -Icabecalhos -o /tmp/t11 testes/test_dijkstra_caminho.c \
   fontes/dijkstra.c fontes/graph.c fontes/lista_adj.c fontes/matriz_adj.c
 /tmp/t11
+gcc -Wall -Wextra -Icabecalhos -o /tmp/t12 testes/test_dijkstra_validacao.c \
+  fontes/dijkstra.c fontes/graph.c fontes/lista_adj.c fontes/matriz_adj.c
+/tmp/t12
 ```
 
 Gerar gráfico:

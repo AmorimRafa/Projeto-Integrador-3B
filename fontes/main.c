@@ -1,8 +1,11 @@
 /*
  * main.c — Ponto de entrada do programa (Fases I e II).
  * Uso: grafo <arquivo.txt> [--matriz] [--comparar]
- * Carrega a malha viária, roda Tarjan (CFCs) e análise de armadilhas.
+ *      grafo <arquivo.txt> [--matriz] --origem N --destino M
+ * Carrega a malha viária. Com --origem/--destino, consulta o menor caminho;
+ * caso contrário, roda Tarjan (CFCs) e análise de armadilhas.
  */
+#include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -15,22 +18,62 @@
 #include "armadilha.h"
 #include "metricas.h"
 #include "registro.h"
+#include "dijkstra.h"
+
+static int ler_inteiro_nao_negativo(const char *texto, int *saida) {
+    char *fim = NULL;
+    long valor = strtol(texto, &fim, 10);
+    if (fim == texto || *fim != '\0') return 1;
+    if (valor < 0 || valor > INT_MAX) return 1;
+    *saida = (int)valor;
+    return 0;
+}
 
 int main(int argc, char **argv)
 {
     if (argc < 2)
     {
-        fprintf(stderr, "uso: %s <arquivo.txt> [--matriz]\n", argv[0]);
+        fprintf(stderr,
+                "uso: %s <arquivo.txt> [--matriz] [--comparar] "
+                "[--origem N --destino N]\n",
+                argv[0]);
         return 2;
     }
     Representacao repr = REPR_LISTA;
     int comparar = 0;
+    int origem = -1, destino = -1;
+    int tem_origem = 0, tem_destino = 0;
     for (int i = 2; i < argc; i++)
     {
         if (strcmp(argv[i], "--matriz") == 0)
             repr = REPR_MATRIZ;
         else if (strcmp(argv[i], "--comparar") == 0)
             comparar = 1;
+        else if (strcmp(argv[i], "--origem") == 0)
+        {
+            if (i + 1 >= argc ||
+                ler_inteiro_nao_negativo(argv[++i], &origem) != 0)
+            {
+                fprintf(stderr, "erro: --origem exige um inteiro nao negativo\n");
+                return 2;
+            }
+            tem_origem = 1;
+        }
+        else if (strcmp(argv[i], "--destino") == 0)
+        {
+            if (i + 1 >= argc ||
+                ler_inteiro_nao_negativo(argv[++i], &destino) != 0)
+            {
+                fprintf(stderr, "erro: --destino exige um inteiro nao negativo\n");
+                return 2;
+            }
+            tem_destino = 1;
+        }
+        else
+        {
+            fprintf(stderr, "erro: opcao desconhecida: %s\n", argv[i]);
+            return 2;
+        }
     }
 
     Cronometro t_leitura, t_tarjan, t_armadilha;
@@ -93,6 +136,65 @@ int main(int argc, char **argv)
     {
         memoria_bytes = matriz_memoria((MatrizAdj *)g.dados);
         printf("Memoria matriz: %zu bytes\n", memoria_bytes);
+    }
+
+    /* modo consulta: menor caminho entre dois vértices */
+    if (tem_origem || tem_destino)
+    {
+        if (!tem_origem || !tem_destino)
+        {
+            fprintf(stderr, "erro: use --origem e --destino juntos\n");
+            grafo_liberar(&g);
+            free(U);
+            free(V);
+            free(P);
+            return 2;
+        }
+        if (origem < 0 || origem >= n || destino < 0 || destino >= n)
+        {
+            fprintf(stderr, "erro: origem/destino fora do intervalo [0, %d)\n",
+                    n);
+            grafo_liberar(&g);
+            free(U);
+            free(V);
+            free(P);
+            return 2;
+        }
+
+        int *caminho = malloc((size_t)n * sizeof(int));
+        if (!caminho)
+        {
+            fprintf(stderr, "erro: memoria insuficiente para o caminho\n");
+            grafo_liberar(&g);
+            free(U);
+            free(V);
+            free(P);
+            return 1;
+        }
+
+        long long custo = 0;
+        int qtd = dijkstra_consultar_caminho(&g, origem, destino, &custo,
+                                             caminho, n);
+        if (qtd < 0)
+        {
+            printf("\nSem caminho de %d para %d\n", origem, destino);
+        }
+        else
+        {
+            printf("\nMenor caminho %d -> %d: %lld ms (%d vertices)\n",
+                   origem, destino, custo, qtd);
+            printf("Percurso:");
+            for (int i = 0; i < qtd; i++)
+                printf("%s%d", i == 0 ? " " : " -> ", caminho[i]);
+            printf("\n");
+        }
+
+        free(caminho);
+        grafo_liberar(&g);
+        free(U);
+        free(V);
+        free(P);
+        return 0;
     }
 
     /* modo comparação: constrói as duas e imprime memória lado a lado */

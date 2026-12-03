@@ -52,6 +52,15 @@ int dijkstra_executar(Dijkstra *d, const Grafo *g);
 int dijkstra_reconstruir_caminho(const Dijkstra *d, int destino, int *caminho,
                                  int capacidade);
 
+/* Executa o Dijkstra de origem até destino e devolve o custo total e o
+ * percurso. Escreve até capacidade vértices em caminho, da origem ao destino.
+ * Retorna a quantidade de vértices do caminho; -1 se origem/destino forem
+ * inválidos, o destino for inalcançável, a capacidade for insuficiente ou
+ * ocorrer falha de alocação. Em sucesso, *custo recebe a distância total;
+ * em falha, recebe LLONG_MAX. */
+int dijkstra_consultar_caminho(const Grafo *g, int origem, int destino,
+                               long long *custo, int *caminho, int capacidade);
+
 /* Libera as estruturas auxiliares. Aceita NULL. */
 void dijkstra_liberar(Dijkstra *d);
 
