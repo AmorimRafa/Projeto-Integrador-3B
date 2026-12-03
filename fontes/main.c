@@ -2,7 +2,9 @@
  * main.c — Ponto de entrada do programa (Fases I e II).
  * Uso: grafo <arquivo.txt> [--matriz] [--comparar]
  *      grafo <arquivo.txt> [--matriz] --origem N --destino M
+ *      grafo <arquivo.txt> [--matriz] --pontos <pontos.txt>
  * Carrega a malha viária. Com --origem/--destino, consulta o menor caminho;
+ * com --pontos, carrega e valida os pontos de interesse da roteirização;
  * caso contrário, roda Tarjan (CFCs) e análise de armadilhas.
  */
 #include <limits.h>
@@ -19,6 +21,7 @@
 #include "metricas.h"
 #include "registro.h"
 #include "dijkstra.h"
+#include "pontos.h"
 
 static int ler_inteiro_nao_negativo(const char *texto, int *saida) {
     char *fim = NULL;
@@ -35,12 +38,13 @@ int main(int argc, char **argv)
     {
         fprintf(stderr,
                 "uso: %s <arquivo.txt> [--matriz] [--comparar] "
-                "[--origem N --destino N]\n",
+                "[--origem N --destino N] [--pontos arquivo]\n",
                 argv[0]);
         return 2;
     }
     Representacao repr = REPR_LISTA;
     int comparar = 0;
+    const char *arquivo_pontos = NULL;
     int origem = -1, destino = -1;
     int tem_origem = 0, tem_destino = 0;
     for (int i = 2; i < argc; i++)
@@ -68,6 +72,15 @@ int main(int argc, char **argv)
                 return 2;
             }
             tem_destino = 1;
+        }
+        else if (strcmp(argv[i], "--pontos") == 0)
+        {
+            if (i + 1 >= argc)
+            {
+                fprintf(stderr, "erro: --pontos exige o caminho do arquivo\n");
+                return 2;
+            }
+            arquivo_pontos = argv[++i];
         }
         else
         {
@@ -136,6 +149,53 @@ int main(int argc, char **argv)
     {
         memoria_bytes = matriz_memoria((MatrizAdj *)g.dados);
         printf("Memoria matriz: %zu bytes\n", memoria_bytes);
+    }
+
+    /* modo pontos: carrega e valida os pontos de interesse da roteirização */
+    if (arquivo_pontos)
+    {
+        if (tem_origem || tem_destino)
+        {
+            fprintf(stderr, "erro: --pontos nao pode ser combinado com "
+                            "--origem/--destino\n");
+            grafo_liberar(&g);
+            free(U);
+            free(V);
+            free(P);
+            return 2;
+        }
+
+        Cronometro t_pontos;
+        cronometro_iniciar(&t_pontos);
+        PontosInteresse pontos;
+        int rc = pontos_ler(arquivo_pontos, &pontos);
+        if (rc == 0)
+            rc = pontos_validar(&pontos, n);
+        int alcance = (rc == 0) ? pontos_validar_alcance(&pontos, &g) : -1;
+        double ms_pontos = cronometro_ms(&t_pontos);
+
+        if (rc == 0)
+        {
+            printf("\nPontos de interesse: %d (deposito + %d paradas)\n",
+                   pontos.qtd, pontos.qtd - 1);
+            for (int i = 0; i < pontos.qtd; i++)
+                printf("  [%2d] vertice %5d  %s%s\n", i, pontos.vertices[i],
+                       pontos.nomes[i], i == 0 ? "  (deposito)" : "");
+            if (alcance == 0)
+                printf("Alcance: todos os pontos estao na mesma CFC "
+                       "(rota fechada possivel)\n");
+            else if (alcance == 1)
+                printf("Alcance: ha pontos nao mutuamente alcancaveis\n");
+            else
+                printf("Alcance: erro ao verificar\n");
+            printf("Leitura+validacao dos pontos: %.2f ms\n", ms_pontos);
+        }
+
+        grafo_liberar(&g);
+        free(U);
+        free(V);
+        free(P);
+        return (rc == 0 && alcance == 0) ? 0 : 1;
     }
 
     /* modo consulta: menor caminho entre dois vértices */

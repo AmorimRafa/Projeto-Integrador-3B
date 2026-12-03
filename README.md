@@ -42,7 +42,7 @@ Dentro do container:
 gcc -Wall -Wextra -std=c11 -Icabecalhos -o grafo \
   fontes/main.c fontes/io.c fontes/graph.c fontes/lista_adj.c fontes/matriz_adj.c \
   fontes/scc.c fontes/armadilha.c fontes/dfs.c fontes/metricas.c fontes/registro.c \
-  fontes/dijkstra.c
+  fontes/dijkstra.c fontes/pontos.c
 
 # executa (grafo toy)
 ./grafo dados/toy/cfc_simples.txt            # lista de adjacência
@@ -58,6 +58,13 @@ gcc -Wall -Wextra -std=c11 -Icabecalhos -o grafo \
 # consulta o menor caminho entre dois vértices (custo em ms e percurso)
 ./grafo dados/toy/rotas_valoradas.txt --origem 0 --destino 3
 ./grafo dados/toy/rotas_valoradas.txt --matriz --origem 0 --destino 3
+
+# carrega e valida os pontos de interesse da roteirização (depósito + paradas)
+./grafo dados/real/sp_centro_valorado.txt --pontos dados/pontos/sp_centro_pontos.txt
+
+# regenera o arquivo de pontos de interesse a partir do extrato OSM
+python3 scripts/gerar_pontos_interesse.py dados/real/sp_centro.osm \
+  dados/pontos/sp_centro_pontos.txt
 
 # gera a versão valorada da Fase II (tempo em milissegundos)
 python3 scripts/osm_para_grafo.py dados/real/sp_centro.osm \
@@ -99,6 +106,9 @@ gcc -Wall -Wextra -Icabecalhos -o /tmp/t11 testes/test_dijkstra_caminho.c \
 gcc -Wall -Wextra -Icabecalhos -o /tmp/t12 testes/test_dijkstra_validacao.c \
   fontes/dijkstra.c fontes/graph.c fontes/lista_adj.c fontes/matriz_adj.c
 /tmp/t12
+gcc -Wall -Wextra -Icabecalhos -o /tmp/t13 testes/test_pontos.c fontes/pontos.c \
+  fontes/scc.c fontes/graph.c fontes/lista_adj.c fontes/matriz_adj.c
+/tmp/t13
 ```
 
 Gerar gráfico:
@@ -112,14 +122,17 @@ gcc -o /tmp/graf scripts/gerar_graficos.c
 
 ```
 cabecalhos/   headers (.h): graph, lista_adj, matriz_adj, io, dfs, scc,
-              armadilha, dijkstra, metricas, registro
+              armadilha, dijkstra, pontos, metricas, registro
 fontes/       implementações (.c) + main.c
 testes/       programas de teste (test_cfc, test_armadilha)
-dados/        toy/, gerados/ (desempenho), real/ (dataset OSM de SP)
+dados/        toy/, gerados/ (desempenho), real/ (dataset OSM de SP),
+              pontos/ (pontos de interesse da roteirização)
 documentacao/ modelo, formato, datasets, analise_variaveis_pesos, modelo_pesos,
-              armadilha, testes, complexidade, metodologia, resultados
+              armadilha, testes, complexidade, metodologia, resultados,
+              dijkstra, pontos_interesse
 resultados/   resultados.csv + graficos/
-scripts/      gerar_grafo.c, gerar_graficos.c, osm_para_grafo.py
+scripts/      gerar_grafo.c, gerar_graficos.c, osm_para_grafo.py,
+              gerar_pontos_interesse.py
 compose.yml   ambiente docker (imagem gcc:15)
 ```
 

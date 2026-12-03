@@ -194,4 +194,7 @@ percurso usa arestas existentes e soma exatamente o custo retornado.
 
 ## Próxima issue
 
-- **#56** — definir os pontos de interesse para roteirização.
+- **#56** — concluída: pontos de interesse definidos em
+  `documentacao/pontos_interesse.md`.
+- **#57** — usar a consulta de menor caminho para montar a matriz de custos
+  entre os pontos de interesse.

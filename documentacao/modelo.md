@@ -36,6 +36,9 @@ do algoritmo de CFC sobre as duas representações.
 - Dijkstra (`cabecalhos/dijkstra.h`): mantém distâncias, predecessores e
   vértices visitados, executa a busca de menor caminho valorada, reconstrói a
   sequência de vértices e consulta custo/percurso entre pares origem-destino.
+- Pontos de interesse (`cabecalhos/pontos.h`): depósito e paradas da frota
+  para o Caixeiro Viajante, validados quanto ao intervalo, à repetição e ao
+  alcance mútuo (mesma CFC). Ver `documentacao/pontos_interesse.md`.
 
 ## Perguntas de negócio atendidas
 
@@ -43,3 +46,6 @@ do algoritmo de CFC sobre as duas representações.
   vértices) dos quais não é possível sair e voltar ao ponto de origem. A
   definição formal de armadilha será detalhada na issue
   "DEFINIR O QUE É UMA ARMADILHA DE TRÂNSITO".
+- **Roteirização da frota (Fase II):** qual a ordem de visita às paradas que
+  minimiza o tempo total, saindo e voltando ao depósito (Caixeiro Viajante
+  assimétrico sobre os pontos de interesse).

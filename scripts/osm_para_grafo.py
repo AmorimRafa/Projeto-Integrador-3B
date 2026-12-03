@@ -118,19 +118,12 @@ def peso_ms(comprimento, velocidade):
     return max(1, int(round(1000.0 * comprimento / metros_por_segundo)))
 
 
-def main():
-    argumentos = [a for a in sys.argv[1:] if a not in ("--valorado", "--com-pesos")]
-    valorado = any(a in ("--valorado", "--com-pesos") for a in sys.argv[1:])
+def extrair_arestas(raiz, coordenadas):
+    """Extrai as arestas dirigidas das vias de carro.
 
-    if len(argumentos) != 2:
-        print("uso: osm_para_grafo.py <entrada.osm> <saida.txt> [--valorado]",
-              file=sys.stderr)
-        return 2
-
-    entrada, saida = argumentos
-    raiz = carregar_xml(entrada)
-    coordenadas = ler_coordenadas(raiz)
-
+    Devolve (arestas, mapa): arestas é a lista de (id_osm_u, id_osm_v, peso)
+    e mapa associa cada id OSM usado ao índice do vértice em [0, V).
+    """
     arestas = []
     vertices_usados = set()
 
@@ -160,6 +153,22 @@ def main():
 
     # Mapeia ids OSM -> 0..n-1
     mapa = {osm_id: i for i, osm_id in enumerate(sorted(vertices_usados))}
+    return arestas, mapa
+
+
+def main():
+    argumentos = [a for a in sys.argv[1:] if a not in ("--valorado", "--com-pesos")]
+    valorado = any(a in ("--valorado", "--com-pesos") for a in sys.argv[1:])
+
+    if len(argumentos) != 2:
+        print("uso: osm_para_grafo.py <entrada.osm> <saida.txt> [--valorado]",
+              file=sys.stderr)
+        return 2
+
+    entrada, saida = argumentos
+    raiz = carregar_xml(entrada)
+    coordenadas = ler_coordenadas(raiz)
+    arestas, mapa = extrair_arestas(raiz, coordenadas)
 
     with open(saida, "w", encoding="utf-8", newline="\n") as f:
         f.write(f"{len(mapa)} {len(arestas)}\n")
