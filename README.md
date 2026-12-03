@@ -86,6 +86,12 @@ gcc -Wall -Wextra -Icabecalhos -o /tmp/t8 testes/test_dijkstra_selecao.c \
 gcc -Wall -Wextra -Icabecalhos -o /tmp/t9 testes/test_dijkstra_relaxamento.c \
   fontes/dijkstra.c fontes/graph.c fontes/lista_adj.c fontes/matriz_adj.c
 /tmp/t9
+gcc -Wall -Wextra -Icabecalhos -o /tmp/t10 testes/test_dijkstra_execucao.c \
+  fontes/dijkstra.c fontes/graph.c fontes/lista_adj.c fontes/matriz_adj.c
+/tmp/t10
+gcc -Wall -Wextra -Icabecalhos -o /tmp/t11 testes/test_dijkstra_caminho.c \
+  fontes/dijkstra.c fontes/graph.c fontes/lista_adj.c fontes/matriz_adj.c
+/tmp/t11
 ```
 
 Gerar gráfico:

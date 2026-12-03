@@ -33,6 +33,25 @@ int dijkstra_menor_vertice(const Dijkstra *d);
  * visitado ou é inalcançável, a função não altera nada e retorna 0. */
 int dijkstra_relaxar_vizinhos(Dijkstra *d, const Grafo *g, int u);
 
+/* Marca u como visitado e relaxa suas arestas de saída. Deve ser chamada com
+ * o vértice devolvido por dijkstra_menor_vertice. Chamadas repetidas para o
+ * mesmo vértice não o reprocessam. Retorna 0 em sucesso; 1 em caso de
+ * parâmetros inválidos. Se u já foi visitado ou é inalcançável, não altera
+ * nada e retorna 0. */
+int dijkstra_processar_vertice(Dijkstra *d, const Grafo *g, int u);
+
+/* Executa o algoritmo até fechar todos os vértices alcançáveis a partir da
+ * origem. Retorna 0 em sucesso; 1 em caso de parâmetros inválidos. */
+int dijkstra_executar(Dijkstra *d, const Grafo *g);
+
+/* Reconstrói o caminho de d->origem até destino usando os predecessores.
+ * Escreve até capacidade vértices em caminho, da origem ao destino.
+ * O vetor caminho deve ser independente de d->pred.
+ * Retorna a quantidade de vértices do caminho; -1 se destino for inválido,
+ * inalcançável ou se capacidade for insuficiente. */
+int dijkstra_reconstruir_caminho(const Dijkstra *d, int destino, int *caminho,
+                                 int capacidade);
+
 /* Libera as estruturas auxiliares. Aceita NULL. */
 void dijkstra_liberar(Dijkstra *d);
 

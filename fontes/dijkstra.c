@@ -51,6 +51,15 @@ int dijkstra_menor_vertice(const Dijkstra *d) {
     return melhor;
 }
 
+/* Valida os parâmetros comuns às funções que recebem um grafo. */
+static int validar_grafo(const Dijkstra *d, const Grafo *g, int u) {
+    if (!d || !g || !g->dados) return 1;
+    if (g->repr != REPR_LISTA && g->repr != REPR_MATRIZ) return 1;
+    if (!d->dist || !d->pred || !d->visitado) return 1;
+    if (d->n != g->n_vertices || u < 0 || u >= d->n) return 1;
+    return 0;
+}
+
 /* Tenta melhorar dist[v] passando por u. Ignora destinos inválidos,
  * visitados, pesos não positivos e somas que estourariam long long. */
 static void relaxar_aresta(Dijkstra *d, int u, int v, int peso) {
@@ -66,11 +75,9 @@ static void relaxar_aresta(Dijkstra *d, int u, int v, int peso) {
     }
 }
 
-int dijkstra_relaxar_vizinhos(Dijkstra *d, const Grafo *g, int u) {
-    if (!d || !g || !g->dados) return 1;
-    if (d->n != g->n_vertices || u < 0 || u >= d->n) return 1;
-    if (d->visitado[u] || d->dist[u] == LLONG_MAX) return 0;
-
+/* Relaxa as saídas de u sem verificar se u está visitado. Pressupõe
+ * parâmetros já validados e u alcançável. */
+static int relaxar_saidas(Dijkstra *d, const Grafo *g, int u) {
     if (g->repr == REPR_LISTA) {
         const ListaAdj *l = (const ListaAdj *)g->dados;
         for (const NoViz *p = lista_vizinhos(l, u); p; p = p->prox)
@@ -89,6 +96,62 @@ int dijkstra_relaxar_vizinhos(Dijkstra *d, const Grafo *g, int u) {
     }
 
     return 1;
+}
+
+int dijkstra_relaxar_vizinhos(Dijkstra *d, const Grafo *g, int u) {
+    if (validar_grafo(d, g, u)) return 1;
+    if (d->visitado[u] || d->dist[u] == LLONG_MAX) return 0;
+    return relaxar_saidas(d, g, u);
+}
+
+int dijkstra_processar_vertice(Dijkstra *d, const Grafo *g, int u) {
+    if (validar_grafo(d, g, u)) return 1;
+    if (d->visitado[u] || d->dist[u] == LLONG_MAX) return 0;
+
+    d->visitado[u] = 1;
+    return relaxar_saidas(d, g, u);
+}
+
+int dijkstra_executar(Dijkstra *d, const Grafo *g) {
+    if (!d || !g || !g->dados) return 1;
+    if (g->repr != REPR_LISTA && g->repr != REPR_MATRIZ) return 1;
+    if (!d->dist || !d->pred || !d->visitado) return 1;
+    if (d->n != g->n_vertices) return 1;
+
+    int u;
+    while ((u = dijkstra_menor_vertice(d)) != -1) {
+        if (dijkstra_processar_vertice(d, g, u) != 0)
+            return 1;
+    }
+    return 0;
+}
+
+int dijkstra_reconstruir_caminho(const Dijkstra *d, int destino, int *caminho,
+                                 int capacidade) {
+    if (!d || !d->dist || !d->pred || !caminho || capacidade <= 0) return -1;
+    if (d->n <= 0 || d->origem < 0 || d->origem >= d->n) return -1;
+    if (destino < 0 || destino >= d->n) return -1;
+    if (d->dist[destino] == LLONG_MAX) return -1;
+
+    int qtd = 0;
+    int atual = destino;
+    while (atual != d->origem) {
+        if (atual < 0 || atual >= d->n) return -1;
+        qtd++;
+        if (qtd > d->n) return -1; /* predecessor em ciclo */
+        atual = d->pred[atual];
+    }
+    qtd++;
+
+    if (qtd > capacidade) return -1;
+
+    atual = destino;
+    for (int i = qtd - 1; i >= 0; i--) {
+        caminho[i] = atual;
+        if (atual == d->origem) break;
+        atual = d->pred[atual];
+    }
+    return qtd;
 }
 
 void dijkstra_liberar(Dijkstra *d) {

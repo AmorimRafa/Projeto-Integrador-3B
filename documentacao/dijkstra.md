@@ -1,12 +1,12 @@
-# Dijkstra — Estruturas e Inicialização
+# Dijkstra — Estruturas, Execução e Caminho
 
 ## Objetivo
 
 O algoritmo de Dijkstra encontra o menor caminho, em tempo de viagem, entre um
 vértice de origem e os demais vértices alcançáveis do grafo valorado. Esta
-etapa já implementa a inicialização das estruturas, a seleção do menor vértice
-e o relaxamento das arestas. O controle de visitados, a reconstrução do caminho
-e a consulta entre dois pontos entram nas issues #52 a #54.
+etapa já implementa a inicialização das estruturas, a seleção do menor vértice,
+o relaxamento das arestas, o controle de visitados e a reconstrução do caminho.
+A consulta de menor caminho entre dois pontos fica para a issue #54.
 
 ## Estrutura
 
@@ -46,8 +46,8 @@ o que mantém a execução determinística. Retorna `-1` quando:
 - os vértices restantes ainda estão com `dist == LLONG_MAX`, ou seja, são
   inalcançáveis a partir da origem.
 
-A função não altera o estado: marcar o vértice como visitado continua sendo
-responsabilidade da etapa de controle de visitados (#52).
+A função não altera o estado: marcar o vértice como visitado é feito por
+`dijkstra_processar_vertice`.
 
 ## Relaxamento das arestas
 
@@ -71,15 +71,55 @@ O relaxamento ignora:
 - somas que ultrapassariam `LLONG_MAX`.
 
 Se `u` já foi visitado ou ainda está inalcançável, a função não altera nada.
-A atualização de `visitado` continua sendo responsabilidade da issue #52.
+
+## Controle de visitados e execução
+
+`dijkstra_processar_vertice(d, g, u)` implementa o controle de vértices
+processados. Ela deve receber o vértice escolhido por `dijkstra_menor_vertice`:
+
+1. valida o estado e o grafo;
+2. se `u` já foi visitado ou é inalcançável, retorna sem reprocessar;
+3. caso contrário, marca `visitado[u] = 1`;
+4. relaxa as arestas de saída de `u`.
+
+Chamadas repetidas para o mesmo vértice são idempotentes: a distância não é
+recalculada e as arestas não são relaxadas novamente.
+
+`dijkstra_executar(d, g)` fecha o laço principal:
+
+```text
+enquanto dijkstra_menor_vertice(d) != -1:
+    u = menor vértice não visitado
+    dijkstra_processar_vertice(d, g, u)
+```
+
+O laço termina quando todos os vértices alcançáveis foram visitados; vértices
+inalcançáveis permanecem com `dist == LLONG_MAX` e `visitado == 0`.
+
+## Reconstrução do caminho
+
+Após `dijkstra_executar`, `dijkstra_reconstruir_caminho(d, destino, caminho,
+capacidade)` percorre `pred` de `destino` até `d->origem` e grava a sequência
+em `caminho`, da origem para o destino. O retorno é a quantidade de vértices do
+caminho, ou `-1` se:
+
+- `destino` é inválido ou inalcançável;
+- o vetor `caminho` é `NULL` ou `capacidade <= 0`;
+- a capacidade é menor que o tamanho do caminho;
+- os predecessores formam um ciclo.
+
+O caminho trivial `origem == destino` retorna `1` e grava apenas a origem. A
+função não aloca memória e não altera a estrutura do Dijkstra.
 
 ## Complexidade
 
 - Inicialização: `O(V)` no tempo e `O(V)` na memória.
 - Seleção do menor vértice: `O(V)` por chamada, com busca linear.
 - Relaxamento: `O(grau(u))` na lista e `O(V)` na matriz.
-- A busca completa, nas próximas etapas, será `O(V² + E)` com seleção linear
-  do menor vértice, adequada à matriz e à lista para o tamanho do dataset.
+- Execução completa: `O(V² + E)` com seleção linear do menor vértice,
+  adequada à matriz e à lista para o tamanho do dataset.
+- Reconstrução do caminho: `O(V)` no pior caso, pois percorre a cadeia de
+  predecessores uma vez.
 
 ## Testes
 
@@ -95,16 +135,26 @@ gcc -Wall -Wextra -Icabecalhos -o /tmp/t8 testes/test_dijkstra_selecao.c \
 gcc -Wall -Wextra -Icabecalhos -o /tmp/t9 testes/test_dijkstra_relaxamento.c \
   fontes/dijkstra.c fontes/graph.c fontes/lista_adj.c fontes/matriz_adj.c
 /tmp/t9
+
+gcc -Wall -Wextra -Icabecalhos -o /tmp/t10 testes/test_dijkstra_execucao.c \
+  fontes/dijkstra.c fontes/graph.c fontes/lista_adj.c fontes/matriz_adj.c
+/tmp/t10
+
+gcc -Wall -Wextra -Icabecalhos -o /tmp/t11 testes/test_dijkstra_caminho.c \
+  fontes/dijkstra.c fontes/graph.c fontes/lista_adj.c fontes/matriz_adj.c
+/tmp/t11
 ```
 
 O primeiro teste verifica origem, distâncias iniciais, predecessores, vetor de
 visitados e rejeição de parâmetros inválidos. O segundo cobre a seleção do
 menor vértice, empates, vértices visitados e o caso sem alcançáveis. O terceiro
 compara o relaxamento nas representações por lista e matriz, cobre vizinhos já
-visitados, parâmetros inválidos e proteção contra overflow.
+visitados, parâmetros inválidos e proteção contra overflow. O quarto valida a
+execução completa, a não repetição de vértices já processados e o tratamento de
+inalcançáveis. O quinto verifica a reconstrução dos caminhos, o caminho
+trivial, capacidade insuficiente, destino inalcançável, ciclo de predecessores
+e parâmetros inválidos.
 
-## Próximas issues
+## Próxima issue
 
-- **#52** — controlar os vértices visitados;
-- **#53** — reconstruir o menor caminho;
 - **#54** — expor a consulta de menor caminho entre dois pontos.
