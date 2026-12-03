@@ -51,6 +51,9 @@ gcc -Wall -Wextra -std=c11 -Icabecalhos -o grafo \
 # executa no dataset real (centro de SP)
 ./grafo dados/real/sp_centro.txt
 
+# executa no dataset real valorado (tempo em milissegundos)
+./grafo dados/real/sp_centro_valorado.txt
+
 # gera a versão valorada da Fase II (tempo em milissegundos)
 python3 scripts/osm_para_grafo.py dados/real/sp_centro.osm \
   dados/real/sp_centro_valorado.txt --valorado
@@ -67,6 +70,9 @@ gcc -Wall -Wextra -Icabecalhos -o /tmp/t3 testes/test_lista_peso.c fontes/lista_
 /tmp/t3
 gcc -Wall -Wextra -Icabecalhos -o /tmp/t4 testes/test_matriz_peso.c fontes/matriz_adj.c
 /tmp/t4
+gcc -Wall -Wextra -Icabecalhos -o /tmp/t5 testes/test_io_valorado.c \
+  fontes/io.c fontes/graph.c fontes/lista_adj.c fontes/matriz_adj.c
+/tmp/t5
 ```
 
 Gerar gráfico:

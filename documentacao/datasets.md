@@ -61,8 +61,9 @@ python3 scripts/osm_para_grafo.py \
 ```
 
 O arquivo mantém a mesma topologia de `sp_centro.txt` (6.039 vértices e 8.154
-arestas) e acrescenta o tempo estimado de viagem em milissegundos. O modelo
-completo, as velocidades padrão e as limitações estão em
+arestas) e acrescenta o tempo estimado de viagem em milissegundos. O programa
+lê o arquivo diretamente com `./grafo dados/real/sp_centro_valorado.txt`. O
+modelo completo, as velocidades padrão e as limitações estão em
 `documentacao/modelo_pesos.md`.
 
 **Variáveis para pesos (Fase II):** a disponibilidade de `lat`/`lon`,

@@ -16,16 +16,33 @@ int grafo_iniciar(Grafo *g, int n_vertices, Representacao repr) {
     return g->dados ? 0 : 1;
 }
 
-int grafo_adicionar_aresta(Grafo *g, int u, int v) {
+int grafo_adicionar_aresta_peso(Grafo *g, int u, int v, int peso) {
     if (!g || !g->dados) return 1;
     int rc;
     if (g->repr == REPR_LISTA)
-        rc = lista_inserir((ListaAdj *)g->dados, u, v);
+        rc = lista_inserir_peso((ListaAdj *)g->dados, u, v, peso);
     else
-        rc = matriz_inserir((MatrizAdj *)g->dados, u, v);
+        rc = matriz_inserir_peso((MatrizAdj *)g->dados, u, v, peso);
     if (rc == 0)
         g->n_arestas++;
     return rc;
+}
+
+int grafo_adicionar_aresta(Grafo *g, int u, int v) {
+    return grafo_adicionar_aresta_peso(g, u, v, 1);
+}
+
+int grafo_peso_aresta(const Grafo *g, int u, int v) {
+    if (!g || !g->dados) return 0;
+    if (g->repr == REPR_MATRIZ)
+        return matriz_peso((const MatrizAdj *)g->dados, u, v);
+
+    const ListaAdj *l = (const ListaAdj *)g->dados;
+    if (u < 0 || u >= l->n) return 0;
+    for (const NoViz *p = lista_vizinhos(l, u); p; p = p->prox)
+        if (p->v == v)
+            return p->peso;
+    return 0;
 }
 
 void grafo_liberar(Grafo *g) {

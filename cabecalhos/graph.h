@@ -8,7 +8,8 @@
  *   V: vértices = interseções, identificadas por 0 .. n-1
  *   E: arestas direcionadas (trechos de rua) u -> v
  *
- * Fase I: grafo não ponderado (pesos entram na Fase II).
+ * Fase I: topologia sem pesos.
+ * Fase II: as arestas podem receber um peso inteiro positivo.
  */
 
 typedef enum {
@@ -26,8 +27,15 @@ typedef struct {
 /* Inicializa um grafo vazio com a representação escolhida. */
 int grafo_iniciar(Grafo *g, int n_vertices, Representacao repr);
 
-/* Insere aresta direcionada u -> v. Retorna 0 em sucesso, != 0 em erro. */
+/* Insere aresta direcionada u -> v com peso > 0.
+ * Retorna 0 em sucesso, != 0 em erro. */
+int grafo_adicionar_aresta_peso(Grafo *g, int u, int v, int peso);
+
+/* Insere aresta u -> v com peso padrão 1 (compatibilidade com a Fase I). */
 int grafo_adicionar_aresta(Grafo *g, int u, int v);
+
+/* Retorna o peso de u -> v, ou 0 se a aresta não existir. */
+int grafo_peso_aresta(const Grafo *g, int u, int v);
 
 /* Libera toda a memória associada ao grafo. */
 void grafo_liberar(Grafo *g);

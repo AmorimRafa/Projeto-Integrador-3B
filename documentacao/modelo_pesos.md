@@ -133,6 +133,15 @@ u v peso
 O peso é opcional na leitura da Fase I: linhas `u v` recebem peso `1` por
 padrão. O formato completo está em `documentacao/formato_entrada.md`.
 
+## Leitura pelo programa
+
+- `io_ler_arestas_valoradas` lê `u v [peso]` e devolve também o vetor `P`.
+- `io_ler_arestas` continua disponível para os testes e arquivos da Fase I;
+  a terceira coluna, se existir, é ignorada.
+- `grafo_adicionar_aresta_peso` insere a aresta valorada na lista ou na matriz.
+- Ao converter uma matriz para lista para executar Tarjan, os pesos são
+  preservados com `matriz_peso` + `lista_inserir_peso`.
+
 ## Invariantes e validação
 
 O grafo valorado deve satisfazer:
@@ -197,5 +206,6 @@ para aresta presente. A consulta booleana continua disponível em
   `lista_inserir_peso`; `lista_inserir` mantém o peso padrão `1` da Fase I.
 - **#46** — concluída: a matriz armazena pesos positivos, usa `0` para
   ausência e oferece `matriz_inserir_peso` e `matriz_peso`.
-- **#47** — ler a terceira coluna dos arquivos de entrada.
+- **#47** — concluída: o leitor carrega a terceira coluna, o grafo aceita
+  arestas valoradas e o programa preserva os pesos ao construir lista/matriz.
 - **#48** — validar os invariantes acima.

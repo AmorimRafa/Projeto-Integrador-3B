@@ -1,7 +1,7 @@
 /*
- * main.c — Ponto de entrada do programa da Fase I.
- * Uso: grafo <arquivo.txt> [--matriz]
- * Carrega malha viária, roda Tarjan (CFCs) e análise de armadilhas.
+ * main.c — Ponto de entrada do programa (Fases I e II).
+ * Uso: grafo <arquivo.txt> [--matriz] [--comparar]
+ * Carrega a malha viária, roda Tarjan (CFCs) e análise de armadilhas.
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -36,13 +36,14 @@ int main(int argc, char **argv)
     Cronometro t_leitura, t_tarjan, t_armadilha;
 
     cronometro_iniciar(&t_leitura);
-    int n, m, loops, dups, *U, *V;
-    if (io_ler_arestas(argv[1], &n, &m, &U, &V) != 0)
+    int n, m, loops, dups, *U, *V, *P = NULL;
+    if (io_ler_arestas_valoradas(argv[1], &n, &m, &U, &V, &P) != 0)
         return 2;
     if (io_validar_vertices(U, V, m, n) != 0)
     {
         free(U);
         free(V);
+        free(P);
         return 2;
     }
     io_processar_arestas(U, V, m, &loops, &dups);
@@ -55,10 +56,22 @@ int main(int argc, char **argv)
     {
         free(U);
         free(V);
+        free(P);
         return 1;
     }
     for (int i = 0; i < m; i++)
-        grafo_adicionar_aresta(&g, U[i], V[i]);
+    {
+        if (grafo_adicionar_aresta_peso(&g, U[i], V[i], P[i]) != 0)
+        {
+            fprintf(stderr, "erro: aresta %d invalida (%d -> %d, peso %d)\n",
+                    i, U[i], V[i], P[i]);
+            grafo_liberar(&g);
+            free(U);
+            free(V);
+            free(P);
+            return 1;
+        }
+    }
 
     /* mede a memória da estrutura construída pelo Grafo */
     size_t memoria_bytes;
@@ -81,8 +94,8 @@ int main(int argc, char **argv)
         MatrizAdj *mcmp = matriz_criar(n);
         for (int i = 0; i < m; i++)
         {
-            lista_inserir(lcmp, U[i], V[i]);
-            matriz_inserir(mcmp, U[i], V[i]);
+            lista_inserir_peso(lcmp, U[i], V[i], P[i]);
+            matriz_inserir_peso(mcmp, U[i], V[i], P[i]);
         }
         printf("\n--- Comparacao lista x matriz ---\n");
         printf("Memoria lista : %zu bytes\n", lista_memoria(lcmp));
@@ -100,8 +113,11 @@ int main(int argc, char **argv)
         MatrizAdj *mz = (MatrizAdj *)g.dados;
         for (int u = 0; u < n; u++)
             for (int v = 0; v < n; v++)
-                if (matriz_tem_aresta(mz, u, v))
-                    lista_inserir(l_tmp, u, v);
+            {
+                int peso = matriz_peso(mz, u, v);
+                if (peso > 0)
+                    lista_inserir_peso(l_tmp, u, v, peso);
+            }
         l = l_tmp;
     }
 
@@ -110,6 +126,12 @@ int main(int argc, char **argv)
     if (!s)
     {
         fprintf(stderr, "erro no tarjan\n");
+        if (l_tmp)
+            lista_liberar(l_tmp);
+        grafo_liberar(&g);
+        free(U);
+        free(V);
+        free(P);
         return 1;
     }
     double ms_tarjan = cronometro_ms(&t_tarjan);
@@ -171,5 +193,6 @@ int main(int argc, char **argv)
     grafo_liberar(&g);
     free(U);
     free(V);
+    free(P);
     return 0;
 }

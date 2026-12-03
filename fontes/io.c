@@ -1,6 +1,8 @@
 // Arquivo para entrada/saída dos dados
 #include "io.h"
 
+#include <errno.h>
+#include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -15,6 +17,24 @@ static char *proxima_linha_util(FILE *f, char *buf, int tam) {
         return buf;
     }
     return NULL;
+}
+
+/* Converte um token inteiro, aceitando apenas o número completo. */
+static int converter_inteiro(const char *texto, int *valor) {
+    char *fim;
+    errno = 0;
+    long numero = strtol(texto, &fim, 10);
+    if (texto == fim || *fim != '\0' || errno == ERANGE ||
+        numero < INT_MIN || numero > INT_MAX)
+        return 1;
+    *valor = (int)numero;
+    return 0;
+}
+
+static void liberar_arestas(int *u, int *v, int *p) {
+    free(u);
+    free(v);
+    free(p);
 }
 
 int io_ler_header(const char *caminho, int *n_vertices, int *n_arestas) {
@@ -39,34 +59,90 @@ int io_ler_header(const char *caminho, int *n_vertices, int *n_arestas) {
     return 0;
 }
 
-int io_ler_arestas(const char *caminho, int *n_vertices, int *n_arestas,
-                   int **U, int **V) {
+/*
+ * Lê as arestas. Se P não for NULL, também devolve os pesos; linhas sem a
+ * terceira coluna recebem peso 1. A validação dos valores fica a cargo do
+ * chamador (a consistência do grafo valorado é tratada à parte).
+ */
+static int ler_arestas(const char *caminho, int *n_vertices, int *n_arestas,
+                       int **U, int **V, int **P) {
     if (io_ler_header(caminho, n_vertices, n_arestas) != 0)
         return 1;
 
     FILE *f = fopen(caminho, "r");
     if (!f) return 1;
 
-    int *u = malloc((*n_arestas) * sizeof(int));
-    int *v = malloc((*n_arestas) * sizeof(int));
-    if (!u || !v) { free(u); free(v); fclose(f); return 1; }
+    size_t capacidade = (*n_arestas > 0) ? (size_t)*n_arestas : 1;
+    int *u = malloc(capacidade * sizeof(int));
+    int *v = malloc(capacidade * sizeof(int));
+    int *p = P ? malloc(capacidade * sizeof(int)) : NULL;
+    if (!u || !v || (P && !p)) {
+        liberar_arestas(u, v, p);
+        fclose(f);
+        return 1;
+    }
 
     char buf[256];
     /* pula o cabeçalho */
     proxima_linha_util(f, buf, sizeof(buf));
 
     for (int i = 0; i < *n_arestas; i++) {
-        if (!proxima_linha_util(f, buf, sizeof(buf)) ||
-            sscanf(buf, "%d %d", &u[i], &v[i]) != 2) {
-            fprintf(stderr, "io: aresta %d invalida\n", i);
-            free(u); free(v); fclose(f);
+        if (!proxima_linha_util(f, buf, sizeof(buf))) {
+            fprintf(stderr, "io: aresta %d ausente\n", i);
+            liberar_arestas(u, v, p);
+            fclose(f);
             return 1;
         }
+
+        char *token = strtok(buf, " \t\r\n");
+        if (!token || converter_inteiro(token, &u[i])) {
+            fprintf(stderr, "io: aresta %d invalida (esperado \"u v [peso]\")\n", i);
+            liberar_arestas(u, v, p);
+            fclose(f);
+            return 1;
+        }
+
+        token = strtok(NULL, " \t\r\n");
+        if (!token || converter_inteiro(token, &v[i])) {
+            fprintf(stderr, "io: aresta %d invalida (esperado \"u v [peso]\")\n", i);
+            liberar_arestas(u, v, p);
+            fclose(f);
+            return 1;
+        }
+
+        int peso = 1;
+        token = strtok(NULL, " \t\r\n");
+        if (token && converter_inteiro(token, &peso)) {
+            fprintf(stderr, "io: peso invalido na aresta %d\n", i);
+            liberar_arestas(u, v, p);
+            fclose(f);
+            return 1;
+        }
+        if (strtok(NULL, " \t\r\n") != NULL) {
+            fprintf(stderr, "io: aresta %d com campos extras\n", i);
+            liberar_arestas(u, v, p);
+            fclose(f);
+            return 1;
+        }
+        if (p) p[i] = peso;
     }
+
     fclose(f);
     *U = u;
     *V = v;
+    if (P) *P = p;
     return 0;
+}
+
+int io_ler_arestas(const char *caminho, int *n_vertices, int *n_arestas,
+                   int **U, int **V) {
+    return ler_arestas(caminho, n_vertices, n_arestas, U, V, NULL);
+}
+
+int io_ler_arestas_valoradas(const char *caminho, int *n_vertices,
+                             int *n_arestas, int **U, int **V, int **P) {
+    if (!P) return 1;
+    return ler_arestas(caminho, n_vertices, n_arestas, U, V, P);
 }
 
 int io_validar_vertices(const int *U, const int *V, int n_arestas, int n_vertices) {
