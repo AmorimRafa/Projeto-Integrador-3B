@@ -1,4 +1,4 @@
-# Caixeiro Viajante da Frota — Solução Exata (Fase II)
+# Caixeiro Viajante da Frota (Fase II)
 
 ## Problema
 
@@ -57,6 +57,35 @@ Os dois métodos retornam `0` (rota encontrada), `1` (não existe rota fechada,
 custo `CUSTO_INFINITO`) ou `-1` (parâmetros inválidos). Ambos operam sobre os
 `k` primeiros pontos da matriz, o que permite medir o crescimento com `k`.
 
+## Heurística gulosa (vizinho mais próximo)
+
+`tsp_guloso(mc, k, &r)` parte do depósito, escolhe sempre a parada não
+visitada de menor custo a partir da posição atual (empate: menor índice) e, ao
+final, retorna ao depósito.
+
+- Candidatos examinados: `k(k-1)/2`. Tempo: `O(k²)`. Memória auxiliar: `O(k)`.
+- Não explora alternativas nem volta atrás, logo **não garante o ótimo**.
+- Retorna `1` se chega a um beco sem saída ou não consegue voltar ao
+  depósito, mesmo que exista outra rota fechada.
+
+### Guloso x ótimo no recorte real
+
+| k | Guloso (s) | Ótimo (s) | Gap |
+|---:|---:|---:|---:|
+| 3 | 369,4 | 369,4 | 0,0% |
+| 4 | 480,7 | 451,9 | 6,4% |
+| 5 | 560,1 | 507,4 | 10,4% |
+| 6 | 791,6 | 737,2 | 7,4% |
+| 7 | 824,0 | 806,8 | 2,1% |
+| 8 | 932,0 | 856,3 | 8,8% |
+| 9 | 1.349,8 | 1.138,4 | 18,6% |
+| 10 | 1.521,0 | 1.253,0 | 21,4% |
+| 11 | 1.536,2 | 1.315,1 | 16,8% |
+| 12 | 1.559,2 | 1.405,4 | 10,9% |
+
+Em `k = 12`, a rota gulosa custa 153,8 s (≈ 2,6 min) a mais que a ótima, mas é
+obtida examinando 66 candidatos, contra 4,7 milhões de nós do backtracking.
+
 ## Execução
 
 ```bash
@@ -65,7 +94,8 @@ custo `CUSTO_INFINITO`) ou `-1` (parâmetros inválidos). Ambos operam sobre os
 
 Para `k = 3 .. K`, o programa executa os dois métodos, confere se o custo
 ótimo coincide, imprime a tabela de tempos, grava `resultados/tsp.csv` e
-mostra a rota ótima com todos os pontos. Com `--matriz`, a matriz de custos é
+mostra a rota ótima com todos os pontos. Em seguida, compara a heurística
+gulosa com o ótimo e mostra a rota gulosa. Com `--matriz`, a matriz de custos é
 calculada sobre a matriz de adjacência; o TSP em si é idêntico, pois depende
 só da matriz de custos `K × K`.
 
@@ -146,5 +176,7 @@ O teste cobre:
   `(k-1)!` rotas;
 - instância sem rota fechada (custo infinito, retorno `1`);
 - custos próximos do limite de `long long` (sem estouro na poda);
+- heurística gulosa: instância em que ela não é ótima, becos sem saída,
+  rotas válidas e nunca melhores que o ótimo em matrizes aleatórias;
 - parâmetros inválidos (`NULL`, `k < 2`, `k > K`, força bruta acima do
   limite).

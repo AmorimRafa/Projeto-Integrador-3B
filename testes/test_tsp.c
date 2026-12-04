@@ -1,5 +1,5 @@
 /*
- * test_tsp.c — Testa as soluções exatas do Caixeiro Viajante assimétrico:
+ * test_tsp.c — Testa o Caixeiro Viajante assimétrico (exatos e guloso):
  * ótimo conhecido, força bruta x backtracking em matrizes aleatórias,
  * validade da rota, inexistência de rota e parâmetros inválidos.
  * Uso: test_tsp
@@ -172,17 +172,66 @@ static void testar_parametros(void) {
               "memoria inclui as estruturas auxiliares");
 }
 
+static void testar_guloso(void) {
+    /* O vizinho mais próximo vai 0 -> 1 -> 2 -> 0 (1 + 1 + 100 = 102), mas o
+     * ótimo é 0 -> 2 -> 1 -> 0 (2 + 2 + 2 = 6). */
+    MatrizCustos mc;
+    memset(&mc, 0, sizeof(mc));
+    mc.k = 3;
+    mc.custo[0][1] = 1;
+    mc.custo[0][2] = 2;
+    mc.custo[1][0] = 2;
+    mc.custo[1][2] = 1;
+    mc.custo[2][0] = 100;
+    mc.custo[2][1] = 2;
+
+    TspResultado g, bt;
+    VERIFICAR(tsp_guloso(&mc, 3, &g) == 0 && g.custo == 102,
+              "guloso segue o vizinho mais proximo");
+    VERIFICAR(rota_valida(&mc, &g), "rota gulosa valida");
+    VERIFICAR(g.avaliados == 3, "guloso examina k(k-1)/2 candidatos");
+    VERIFICAR(tsp_backtracking(&mc, 3, &bt) == 0 && bt.custo == 6,
+              "otimo menor que o guloso");
+
+    /* Sem trecho de volta ao depósito: beco sem saída. */
+    mc.custo[2][0] = CUSTO_INFINITO;
+    VERIFICAR(tsp_guloso(&mc, 3, &g) == 1 && g.custo == CUSTO_INFINITO,
+              "guloso sem retorno ao deposito");
+    mc.custo[0][1] = mc.custo[0][2] = CUSTO_INFINITO;
+    VERIFICAR(tsp_guloso(&mc, 3, &g) == 1, "guloso sem saida do deposito");
+
+    /* O guloso nunca é melhor que o ótimo. */
+    for (int t = 0; t < 40; t++) {
+        int k = 2 + t % 8;
+        memset(&mc, 0, sizeof(mc));
+        mc.k = k;
+        for (int i = 0; i < k; i++)
+            for (int j = 0; j < k; j++)
+                mc.custo[i][j] = (i == j) ? 0 : 1 + aleatorio() % 400000;
+        VERIFICAR(tsp_guloso(&mc, k, &g) == 0 && rota_valida(&mc, &g),
+                  "guloso em matriz completa gera rota valida");
+        VERIFICAR(tsp_backtracking(&mc, k, &bt) == 0 && g.custo >= bt.custo,
+                  "guloso nunca supera o otimo");
+    }
+
+    VERIFICAR(tsp_guloso(NULL, 3, &g) == -1, "matriz NULL (guloso)");
+    VERIFICAR(tsp_guloso(&mc, 3, NULL) == -1, "resultado NULL (guloso)");
+    VERIFICAR(tsp_guloso(&mc, 1, &g) == -1, "k < 2 (guloso)");
+    VERIFICAR(tsp_guloso(&mc, mc.k + 1, &g) == -1, "k > mc->k (guloso)");
+}
+
 int main(void) {
     testar_conhecido();
     testar_aleatorios();
     testar_sem_rota();
     testar_custos_altos();
     testar_parametros();
+    testar_guloso();
 
     if (erros != 0) {
         printf("FAIL: %d verificacao(oes) falharam\n", erros);
         return 1;
     }
-    printf("PASS: caixeiro viajante (forca bruta e backtracking)\n");
+    printf("PASS: caixeiro viajante (forca bruta, backtracking e guloso)\n");
     return 0;
 }

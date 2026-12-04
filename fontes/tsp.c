@@ -1,5 +1,5 @@
 /*
- * tsp.c — Caixeiro Viajante assimétrico: força bruta e backtracking.
+ * tsp.c — Caixeiro Viajante assimétrico: força bruta, backtracking e heurística gulosa.
  */
 #include "tsp.h"
 
@@ -112,6 +112,39 @@ int tsp_backtracking(const MatrizCustos *mc, int k, TspResultado *r) {
     backtracking(&e, 1, 0);
 
     return r->custo == CUSTO_INFINITO ? 1 : 0;
+}
+
+int tsp_guloso(const MatrizCustos *mc, int k, TspResultado *r) {
+    if (!parametros_validos(mc, k, PONTOS_MAX, r)) return -1;
+    iniciar_resultado(r, k);
+
+    int ordem[PONTOS_MAX] = {0}; /* ordem[0] = depósito */
+    char visitado[PONTOS_MAX] = {0};
+    visitado[0] = 1;
+
+    for (int prof = 1; prof < k; prof++) {
+        int atual = ordem[prof - 1];
+        int escolhido = -1;
+        long long menor = CUSTO_INFINITO;
+        for (int prox = 1; prox < k; prox++) {
+            if (visitado[prox]) continue;
+            r->avaliados++;
+            if (mc->custo[atual][prox] < menor) {
+                menor = mc->custo[atual][prox];
+                escolhido = prox;
+            }
+        }
+        if (escolhido < 0) return 1; /* nenhuma parada alcançável */
+        visitado[escolhido] = 1;
+        ordem[prof] = escolhido;
+    }
+
+    /* custos_rota soma todos os trechos, inclusive o retorno ao depósito */
+    long long custo = custos_rota(mc, ordem, k);
+    if (custo == CUSTO_INFINITO) return 1;
+    r->custo = custo;
+    memcpy(r->ordem, ordem, (size_t)k * sizeof(int));
+    return 0;
 }
 
 size_t tsp_memoria(int k) {

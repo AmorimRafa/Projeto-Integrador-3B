@@ -6,7 +6,8 @@
  * Carrega a malha viária. Com --origem/--destino, consulta o menor caminho;
  * com --pontos, carrega e valida os pontos de interesse da roteirização e
  * calcula a matriz de custos entre eles; com --tsp, resolve o Caixeiro
- * Viajante de forma exata (força bruta e backtracking);
+ * Viajante de forma exata (força bruta e backtracking) e compara com a
+ * heurística gulosa;
  * caso contrário, roda Tarjan (CFCs) e análise de armadilhas.
  */
 #include <limits.h>
@@ -117,6 +118,54 @@ static int executar_tsp(const MatrizCustos *mc, const PontosInteresse *p)
         printf("Memoria auxiliar do TSP: %zu bytes\n", tsp_memoria(melhor.k));
     }
     return status;
+}
+
+/* Compara a heurística gulosa com o ótimo (backtracking) para k = 3 .. K e
+ * imprime a rota gulosa com todos os pontos. Retorna 0 em sucesso. */
+static int executar_guloso(const MatrizCustos *mc, const PontosInteresse *p)
+{
+    printf("\nHeuristica gulosa (vizinho mais proximo) x otimo:\n");
+    printf("%3s %12s %12s %12s %14s\n", "k", "guloso (s)", "otimo (s)",
+           "gap (%)", "guloso (ms)");
+
+    TspResultado guloso;
+    memset(&guloso, 0, sizeof(guloso));
+    for (int k = 3; k <= mc->k; k++)
+    {
+        TspResultado otimo;
+        Cronometro t;
+        cronometro_iniciar(&t);
+        int rc = tsp_guloso(mc, k, &guloso);
+        double ms = cronometro_ms(&t);
+
+        if (rc != 0 || tsp_backtracking(mc, k, &otimo) != 0)
+        {
+            fprintf(stderr, "erro: heuristica gulosa sem rota (k=%d)\n", k);
+            return 1;
+        }
+        double gap = otimo.custo > 0
+                         ? 100.0 * (guloso.custo - otimo.custo) / otimo.custo
+                         : 0.0;
+        printf("%3d %12.1f %12.1f %12.1f %14.4f\n", k, guloso.custo / 1000.0,
+               otimo.custo / 1000.0, gap, ms);
+    }
+
+    if (guloso.k >= 2)
+    {
+        long long acumulado[PONTOS_MAX];
+        custos_rota_acumulado(mc, guloso.ordem, guloso.k, acumulado);
+        printf("\nRota gulosa com %d pontos (%.1f s = %.1f min):\n", guloso.k,
+               guloso.custo / 1000.0, guloso.custo / 60000.0);
+        for (int i = 0; i < guloso.k; i++)
+        {
+            int de = guloso.ordem[i];
+            int para = guloso.ordem[(i + 1) % guloso.k];
+            printf("  %2d. %-32s -> %-32s %7.1f s  (acumulado %7.1f s)\n",
+                   i + 1, p->nomes[de], p->nomes[para],
+                   mc->custo[de][para] / 1000.0, acumulado[i] / 1000.0);
+        }
+    }
+    return 0;
 }
 
 static int ler_inteiro_nao_negativo(const char *texto, int *saida) {
@@ -343,7 +392,8 @@ int main(int argc, char **argv)
                    custos_memoria(n));
 
             if (resolver_tsp && rc_custos == 0 &&
-                executar_tsp(&custos, &pontos) != 0)
+                (executar_tsp(&custos, &pontos) != 0 ||
+                 executar_guloso(&custos, &pontos) != 0))
                 rc_custos = 1;
         }
 

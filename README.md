@@ -75,7 +75,7 @@ make
 ./grafo dados/real/sp_centro_valorado.txt --pontos dados/pontos/sp_centro_pontos.txt
 
 # resolve o Caixeiro Viajante da frota (força bruta x backtracking, k = 3..12)
-# e grava os tempos em resultados/tsp.csv
+# e grava os tempos em resultados/tsp.csv; compara com a heurística gulosa
 ./grafo dados/real/sp_centro_valorado.txt --pontos dados/pontos/sp_centro_pontos.txt --tsp
 ```
 
@@ -87,7 +87,7 @@ Opções da linha de comando:
 | `--comparar` | compara lista x matriz (memória e tempo) |
 | `--origem N --destino M` | menor caminho entre dois vértices (Dijkstra); devem ser usadas juntas |
 | `--pontos <arquivo>` | carrega e valida os pontos de interesse e calcula a matriz de custos |
-| `--tsp` | resolve o Caixeiro Viajante (exige `--pontos`) |
+| `--tsp` | resolve o Caixeiro Viajante, exato e guloso (exige `--pontos`) |
 
 ### Geração dos dados
 
@@ -266,6 +266,10 @@ Principais conclusões:
 
 Os tempos medidos ficam em `resultados/tsp.csv`.
 
+### 6. Heurística gulosa (vizinho mais próximo)
+
+A partir do depósito, vai sempre à parada não visitada mais próxima e retorna ao final. Roda em `O(k²)`, sem garantia de otimalidade: em `k = 12` a rota custa **1.559,2 s**, **10,9% acima** do ótimo (1.405,4 s). Detalhes em `documentacao/tsp.md`.
+
 ## 👥 Integrantes
 
 | Integrante | GitHub |
@@ -278,7 +282,7 @@ Os tempos medidos ficam em `resultados/tsp.csv`.
 ## 📌 Status do Projeto
 
 ✅ Fase I concluída.
-✅ Fase II concluída — modelagem de pesos, Dijkstra, pontos de interesse, matriz de custos e Caixeiro Viajante da frota (força bruta x backtracking).
+✅ Fase II concluída — modelagem de pesos, Dijkstra, pontos de interesse, matriz de custos e Caixeiro Viajante da frota (força bruta x backtracking x heurística gulosa).
 
 ## 📄 Documentação
 
