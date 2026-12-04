@@ -6,7 +6,8 @@
 /*
  * lista_adj.h — Lista de adjacência para grafo direcionado.
  * Cada vértice u tem uma lista encadeada dos seus sucessores v (u -> v).
- * A partir da Fase II, cada nó também armazena o peso da aresta.
+ * A partir da Fase II, cada nó também armazena o peso inteiro da aresta
+ * (milissegundos; ver documentacao/modelo_pesos.md).
  */
 
 typedef struct NoViz
@@ -25,8 +26,14 @@ typedef struct
 /* Cria lista vazia para n vértices. Retorna NULL em erro de alocação. */
 ListaAdj *lista_criar(int n);
 
-/* Insere aresta u -> v com peso > 0. Retorna 0 em sucesso. */
+/* Insere aresta u -> v com peso > 0 (modelo da malha viária).
+ * Retorna 0 em sucesso. */
 int lista_inserir_peso(ListaAdj *l, int u, int v, int peso);
+
+/* Insere aresta u -> v com peso real, arredondado para o inteiro mais
+ * próximo. Aceita zero e negativos (usado pelo Bellman-Ford); rejeita
+ * valores não finitos ou fora do intervalo de int. Retorna 0 em sucesso. */
+int lista_inserir_ponderada(ListaAdj *l, int u, int v, double peso);
 
 /* Insere aresta u -> v com peso padrão 1 (compatibilidade com a Fase I). */
 int lista_inserir(ListaAdj *l, int u, int v);

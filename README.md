@@ -1,6 +1,6 @@
 # 🚇 Projeto Integrador 3B — Transportes Urbanos
 
-Projeto desenvolvido para a disciplina de **Teoria dos Grafos**, com o objetivo de aplicar conceitos de grafos na análise de problemas relacionados aos transportes urbanos e tráfego.
+Projeto desenvolvido para a disciplina **CCO096 — Projeto Integrador 3B (Teoria dos Grafos)**, do **Centro Universitário IESB** (Turma **CCODM3B**, Prof. **José Reginaldo de Sousa Mendes Júnior**), com o objetivo de aplicar conceitos de grafos na análise de problemas relacionados aos transportes urbanos e tráfego.
 
 ## 🎯 Objetivo
 
@@ -43,10 +43,14 @@ Dentro do container:
 gcc -Wall -Wextra -std=c11 -Icabecalhos -o grafo \
   fontes/main.c fontes/io.c fontes/graph.c fontes/lista_adj.c fontes/matriz_adj.c \
   fontes/scc.c fontes/armadilha.c fontes/dfs.c fontes/metricas.c fontes/registro.c \
-  fontes/dijkstra.c fontes/pontos.c fontes/custos.c fontes/tsp.c
+  fontes/dijkstra.c fontes/pontos.c fontes/custos.c fontes/tsp.c \
+  fontes/caminho_minimo.c fontes/agm.c -lm
 
-# alternativa: compila tudo com o Makefile (gera ./a.out, usa -Werror)
-make
+# alternativa: Makefile (gera ./grafo e os testes, usa -Werror)
+make all
+
+# executa toda a suíte de testes (Fases I e II)
+make check
 ```
 
 ### Fase I — Topologia e conectividade
@@ -77,6 +81,12 @@ make
 # resolve o Caixeiro Viajante da frota (força bruta x backtracking, k = 3..12)
 # e grava os tempos em resultados/tsp.csv; compara com a heurística gulosa
 ./grafo dados/real/sp_centro_valorado.txt --pontos dados/pontos/sp_centro_pontos.txt --tsp
+
+# experimento comparativo: Dijkstra (Min-Heap x Vetor/Matriz), Bellman-Ford,
+# Kruskal e Prim, com média e desvio padrão em N repetições
+# (registrado em resultados/resultados_fase2.csv). A origem 5598 (garagem da
+# frota) e o destino 140 (Mackenzie) estão na maior CFC do recorte.
+./grafo dados/real/sp_centro_valorado.txt --fase2 --origem 5598 --destino 140 --repeticoes 10 --comparar
 ```
 
 Opções da linha de comando:
@@ -84,8 +94,10 @@ Opções da linha de comando:
 | Opção | Efeito |
 |---|---|
 | `--matriz` | usa matriz de adjacência (padrão: lista de adjacência) |
-| `--comparar` | compara lista x matriz (memória e tempo) |
+| `--comparar` | compara a memória de lista x matriz e das estruturas auxiliares dos algoritmos |
 | `--origem N --destino M` | menor caminho entre dois vértices (Dijkstra); devem ser usadas juntas |
+| `--fase2` | após a Fase I, compara Dijkstra, Bellman-Ford, Kruskal e Prim (aceita `--origem`, `--destino`, `--repeticoes`) |
+| `--repeticoes N` | número de repetições do experimento `--fase2` (padrão 10) |
 | `--pontos <arquivo>` | carrega e valida os pontos de interesse e calcula a matriz de custos |
 | `--tsp` | resolve o Caixeiro Viajante, exato e guloso (exige `--pontos`) |
 
@@ -96,12 +108,18 @@ Opções da linha de comando:
 python3 scripts/osm_para_grafo.py dados/real/sp_centro.osm \
   dados/real/sp_centro_valorado.txt --valorado
 
+# métrica alternativa com pesos reais: distância (m) ou tempo (s)
+python3 scripts/osm_para_grafo.py dados/real/sp_centro.osm \
+  dados/real/sp_centro_ponderado.txt --ponderado distancia
+
 # arquivo de pontos de interesse a partir do extrato OSM
 python3 scripts/gerar_pontos_interesse.py dados/real/sp_centro.osm \
   dados/pontos/sp_centro_pontos.txt
 ```
 
 ### Testes
+
+Todos os testes rodam com `make check`. Individualmente:
 
 ```bash
 # Fase I
@@ -154,6 +172,11 @@ gcc -Wall -Wextra -Icabecalhos -o /tmp/t15 testes/test_tsp.c fontes/tsp.c \
   fontes/custos.c fontes/pontos.c fontes/scc.c fontes/dijkstra.c \
   fontes/graph.c fontes/lista_adj.c fontes/matriz_adj.c
 /tmp/t15
+
+# Fase II — Dijkstra (heap/vetor/matriz), Bellman-Ford, Kruskal e Prim
+gcc -Wall -Wextra -Icabecalhos -o /tmp/t16 testes/test_fase2.c fontes/caminho_minimo.c \
+  fontes/agm.c fontes/io.c fontes/lista_adj.c fontes/matriz_adj.c -lm
+/tmp/t16 dados/toy/rotas_valoradas.txt
 ```
 
 Gerar gráficos:
@@ -167,21 +190,23 @@ gcc -o /tmp/graf scripts/gerar_graficos.c
 
 ```
 cabecalhos/   headers (.h): graph, lista_adj, matriz_adj, io, dfs, scc,
-              armadilha, dijkstra, pontos, custos, tsp, metricas, registro
+              armadilha, dijkstra, pontos, custos, tsp, caminho_minimo, agm,
+              metricas, registro
 fontes/       implementações (.c) + main.c
 testes/       programas de teste (Fase I: test_cfc, test_armadilha;
-              Fase II: pesos, Dijkstra, pontos, custos e TSP)
+              Fase II: pesos, Dijkstra, pontos, custos, TSP e test_fase2)
 dados/        toy/ (grafos pequenos e pontos de teste), gerados/ (desempenho),
               real/ (dataset OSM de SP, com versão valorada),
               pontos/ (pontos de interesse da roteirização)
 documentacao/ modelo, formato_entrada, datasets, armadilha, metodologia,
               analise_complexidade, testes_desempenho, resultados,
               analise_variaveis_pesos, modelo_pesos, dijkstra,
-              pontos_interesse, modelo_custos, tsp
-resultados/   resultados.csv, tsp.csv + graficos/
+              pontos_interesse, modelo_custos, tsp,
+              comparacao_estruturas_otimizacao
+resultados/   resultados.csv, resultados_fase2.csv, tsp.csv + graficos/
 scripts/      gerar_grafo.c, gerar_graficos.c/.py, analise_sp.c,
               osm_para_grafo.py, gerar_pontos_interesse.py
-Makefile      compilação alternativa (gera a.out)
+Makefile      make all (programa + testes), make check (roda os testes)
 compose.yml   ambiente docker (imagem gcc:15)
 ```
 
@@ -269,6 +294,16 @@ Os tempos medidos ficam em `resultados/tsp.csv`.
 ### 6. Heurística gulosa (vizinho mais próximo)
 
 A partir do depósito, vai sempre à parada não visitada mais próxima e retorna ao final. Roda em `O(k²)`, sem garantia de otimalidade: em `k = 12` a rota custa **1.559,2 s**, **10,9% acima** do ótimo (1.405,4 s). Detalhes em `documentacao/tsp.md`.
+
+### 7. Algoritmos complementares de caminho mínimo e AGM
+
+Para a análise comparativa de estruturas e estratégias (`--fase2`):
+
+- **Dijkstra** com Min-Heap binário (`O((V + E) log V)`), com varredura linear sobre a lista (`O(V² + E)`) e sobre a matriz (`O(V²)`);
+- **Bellman-Ford** (`O(V · E)`), com detecção de ciclos negativos;
+- **Kruskal** com *Union-Find* (`O(E log E)`) e **Prim** com Min-Heap (`O((V + E) log V)`) e sobre a matriz (`O(V²)`), sobre a topologia não direcionada subjacente.
+
+Cada algoritmo é executado `N` vezes; tempos (média ± desvio padrão) e memória auxiliar ficam em `resultados/resultados_fase2.csv`. Detalhes em `documentacao/comparacao_estruturas_otimizacao.md` e `documentacao/analise_complexidade.md`.
 
 ## 👥 Integrantes
 

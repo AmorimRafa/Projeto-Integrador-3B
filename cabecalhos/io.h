@@ -16,11 +16,17 @@ int io_ler_header(const char *caminho, int *n_vertices, int *n_arestas);
 int io_ler_arestas(const char *caminho, int *n_vertices, int *n_arestas,
                    int **U, int **V);
 
-/* Lê as arestas e os pesos. Linhas sem a terceira coluna recebem peso 1,
- * preservando a compatibilidade com os arquivos da Fase I. *U, *V e *P devem
- * ser liberados com free pelo chamador. Retorna 0 em sucesso. */
+/* Lê as arestas e os pesos inteiros. Linhas sem a terceira coluna recebem
+ * peso 1, preservando a compatibilidade com os arquivos da Fase I. *U, *V e
+ * *P devem ser liberados com free pelo chamador. Retorna 0 em sucesso. */
 int io_ler_arestas_valoradas(const char *caminho, int *n_vertices,
                              int *n_arestas, int **U, int **V, int **P);
+
+/* Lê arestas com peso real opcional ("u v" ou "u v w"); linhas sem peso
+ * recebem 1.0. Se W for NULL, os pesos são descartados; *tem_pesos (se não
+ * NULL) indica se alguma linha trouxe peso. Retorna 0 em sucesso. */
+int io_ler_arestas_ponderadas(const char *caminho, int *n_vertices, int *n_arestas,
+                              int **U, int **V, double **W, int *tem_pesos);
 
 /* Valida que todos os endpoints estão em [0, n_vertices). Retorna 0 se ok. */
 int io_validar_vertices(const int *U, const int *V, int n_arestas, int n_vertices);
@@ -34,7 +40,8 @@ int io_validar_duplicadas_valoradas(const int *U, const int *V, const int *P,
                                     int n_arestas);
 
 /* Processa as arestas: conta auto-laços e duplicadas (par origem,destino).
- * duplicadas: quantos pares se repetem. Retorna 0 em sucesso. */
+ * duplicadas: quantos pares se repetem. Otimizado em O(E log E) via
+ * ordenação dos pares (u, v). Retorna 0 em sucesso. */
 int io_processar_arestas(const int *U, const int *V, int n_arestas,
                          int *auto_lacos, int *duplicadas);
 

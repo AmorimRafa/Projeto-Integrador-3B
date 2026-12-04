@@ -7,10 +7,15 @@ formato edge list do projeto (ver documentacao/formato_entrada.md).
 Uso:
     python3 scripts/osm_para_grafo.py entrada.osm saida.txt
     python3 scripts/osm_para_grafo.py entrada.osm saida.txt --valorado
+    python3 scripts/osm_para_grafo.py entrada.osm saida.txt --ponderado [distancia|tempo]
 
 Sem --valorado, o arquivo gerado é a edge list da Fase I ("u v").
 Com --valorado, cada aresta recebe o tempo estimado de viagem em
-milissegundos ("u v peso"), conforme documentacao/modelo_pesos.md.
+milissegundos inteiros ("u v peso"), conforme documentacao/modelo_pesos.md.
+Este é o formato do dataset oficial da Fase II.
+Com --ponderado, o peso é real com duas casas: a distância em metros
+(padrão) ou o tempo em segundos ("tempo"). É uma métrica alternativa para
+experimentos com os algoritmos de caminho_minimo/agm.
 """
 import math
 import re
@@ -118,11 +123,13 @@ def peso_ms(comprimento, velocidade):
     return max(1, int(round(1000.0 * comprimento / metros_por_segundo)))
 
 
-def extrair_arestas(raiz, coordenadas):
+def extrair_arestas(raiz, coordenadas, metrica="tempo_ms"):
     """Extrai as arestas dirigidas das vias de carro.
 
     Devolve (arestas, mapa): arestas é a lista de (id_osm_u, id_osm_v, peso)
     e mapa associa cada id OSM usado ao índice do vértice em [0, V).
+    metrica: "tempo_ms" (inteiro, modelo oficial), "tempo" (segundos, real)
+    ou "distancia" (metros, real).
     """
     arestas = []
     vertices_usados = set()
@@ -142,7 +149,12 @@ def extrair_arestas(raiz, coordenadas):
                     f"no sem coordenadas no extrato: {a if a not in coordenadas else b}"
                 )
             comprimento = comprimento_metros(coordenadas[a], coordenadas[b])
-            peso = peso_ms(comprimento, velocidade)
+            if metrica == "distancia":
+                peso = max(comprimento, 0.1)
+            elif metrica == "tempo":
+                peso = max(comprimento, 0.1) / (velocidade / 3.6)
+            else:
+                peso = peso_ms(comprimento, velocidade)
 
             if direcao in ("frente", "ambos"):
                 arestas.append((a, b, peso))
@@ -157,28 +169,41 @@ def extrair_arestas(raiz, coordenadas):
 
 
 def main():
-    argumentos = [a for a in sys.argv[1:] if a not in ("--valorado", "--com-pesos")]
+    opcoes = ("--valorado", "--com-pesos", "--ponderado", "distancia", "tempo")
+    argumentos = [a for a in sys.argv[1:] if a not in opcoes]
     valorado = any(a in ("--valorado", "--com-pesos") for a in sys.argv[1:])
+    ponderado = "--ponderado" in sys.argv[1:]
+    metrica_real = "tempo" if "tempo" in sys.argv[1:] else "distancia"
 
-    if len(argumentos) != 2:
-        print("uso: osm_para_grafo.py <entrada.osm> <saida.txt> [--valorado]",
+    if len(argumentos) != 2 or (valorado and ponderado):
+        print("uso: osm_para_grafo.py <entrada.osm> <saida.txt> "
+              "[--valorado | --ponderado [distancia|tempo]]",
               file=sys.stderr)
         return 2
 
     entrada, saida = argumentos
     raiz = carregar_xml(entrada)
     coordenadas = ler_coordenadas(raiz)
-    arestas, mapa = extrair_arestas(raiz, coordenadas)
+    metrica = metrica_real if ponderado else "tempo_ms"
+    arestas, mapa = extrair_arestas(raiz, coordenadas, metrica)
 
     with open(saida, "w", encoding="utf-8", newline="\n") as f:
         f.write(f"{len(mapa)} {len(arestas)}\n")
         for a, b, peso in arestas:
             if valorado:
                 f.write(f"{mapa[a]} {mapa[b]} {peso}\n")
+            elif ponderado:
+                f.write(f"{mapa[a]} {mapa[b]} {peso:.2f}\n")
             else:
                 f.write(f"{mapa[a]} {mapa[b]}\n")
 
-    tipo = "valorado (tempo em ms)" if valorado else "sem pesos"
+    if valorado:
+        tipo = "valorado (tempo em ms)"
+    elif ponderado:
+        tipo = ("ponderado (tempo em s)" if metrica_real == "tempo"
+                else "ponderado (distancia em m)")
+    else:
+        tipo = "sem pesos"
     print(f"Vertices: {len(mapa)} | Arestas: {len(arestas)} | {tipo} -> {saida}")
 
 

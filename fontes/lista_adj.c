@@ -1,5 +1,7 @@
 #include "lista_adj.h"
 
+#include <limits.h>
+#include <math.h>
 #include <stdlib.h>
 
 /* Garante que o novo campo não aumente o tamanho do nó em 64 bits. */
@@ -10,7 +12,7 @@ size_t lista_memoria(const ListaAdj *l)
 {
     if (!l)
         return 0;
-    size_t total = sizeof(ListaAdj) + l->n * sizeof(NoViz *);
+    size_t total = sizeof(ListaAdj) + (size_t)l->n * sizeof(NoViz *);
     for (int i = 0; i < l->n; i++)
         for (const NoViz *p = l->adj[i]; p; p = p->prox)
             total += sizeof(NoViz);
@@ -25,7 +27,7 @@ ListaAdj *lista_criar(int n)
     if (!l)
         return NULL;
     l->n = n;
-    l->adj = calloc(n, sizeof(NoViz *));
+    l->adj = calloc((size_t)n, sizeof(NoViz *));
     if (!l->adj)
     {
         free(l);
@@ -34,9 +36,10 @@ ListaAdj *lista_criar(int n)
     return l;
 }
 
-int lista_inserir_peso(ListaAdj *l, int u, int v, int peso)
+/* Insere sem validar o sinal do peso. */
+static int inserir_no(ListaAdj *l, int u, int v, int peso)
 {
-    if (!l || u < 0 || u >= l->n || v < 0 || v >= l->n || peso <= 0)
+    if (!l || u < 0 || u >= l->n || v < 0 || v >= l->n)
         return 1;
     NoViz *no = malloc(sizeof(NoViz));
     if (!no)
@@ -46,6 +49,20 @@ int lista_inserir_peso(ListaAdj *l, int u, int v, int peso)
     no->prox = l->adj[u];
     l->adj[u] = no;
     return 0;
+}
+
+int lista_inserir_peso(ListaAdj *l, int u, int v, int peso)
+{
+    if (peso <= 0)
+        return 1;
+    return inserir_no(l, u, v, peso);
+}
+
+int lista_inserir_ponderada(ListaAdj *l, int u, int v, double peso)
+{
+    if (!isfinite(peso) || peso > (double)INT_MAX || peso < (double)INT_MIN)
+        return 1;
+    return inserir_no(l, u, v, (int)lround(peso));
 }
 
 int lista_inserir(ListaAdj *l, int u, int v)
