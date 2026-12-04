@@ -106,19 +106,21 @@ Colunas de `resultados/tsp.csv`: `k`, `custo_ms`, `ms_forca_bruta`,
 
 | k | Custo ótimo | Força bruta (ms) | Rotas (FB) | Backtracking (ms) | Nós (BT) |
 |---:|---:|---:|---:|---:|---:|
-| 3 | 369,4 s | 0,00 | 2 | 0,00 | 5 |
-| 4 | 451,9 s | 0,00 | 6 | 0,00 | 16 |
-| 5 | 507,4 s | 0,00 | 24 | 0,00 | 63 |
-| 6 | 737,2 s | 0,01 | 120 | 0,01 | 192 |
-| 7 | 806,8 s | 0,03 | 720 | 0,03 | 876 |
-| 8 | 856,3 s | 0,19 | 5.040 | 0,10 | 3.259 |
-| 9 | 1.138,4 s | 1,63 | 40.320 | 0,97 | 21.114 |
-| 10 | 1.253,0 s | 18,05 | 362.880 | 5,02 | 127.433 |
-| 11 | 1.315,1 s | 234,82 | 3.628.800 | 32,68 | 677.050 |
-| 12 | 1.405,4 s | 3.085,49 | 39.916.800 | 367,25 | 4.742.443 |
+| 3 | 369,4 s | 0,0001 | 2 | 0,0001 | 5 |
+| 4 | 451,9 s | 0,0002 | 6 | 0,0001 | 16 |
+| 5 | 507,4 s | 0,0005 | 24 | 0,0004 | 63 |
+| 6 | 737,2 s | 0,0027 | 120 | 0,0015 | 192 |
+| 7 | 806,8 s | 0,018 | 720 | 0,009 | 876 |
+| 8 | 856,3 s | 0,153 | 5.040 | 0,038 | 3.259 |
+| 9 | 1.138,4 s | 1,36 | 40.320 | 0,63 | 21.114 |
+| 10 | 1.253,0 s | 13,47 | 362.880 | 4,56 | 127.433 |
+| 11 | 1.315,1 s | 160,15 | 3.628.800 | 28,48 | 677.050 |
+| 12 | 1.405,4 s | 1.830,67 | 39.916.800 | 213,90 | 4.742.443 |
 
-Os tempos variam alguns por cento entre execuções. Valores abaixo de 0,01 ms
-estão no limite de resolução do `clock()`.
+Cada tempo é a média por execução: o programa repete o método até somar 5 ms
+(instâncias pequenas levam microssegundos e ficariam abaixo da resolução útil
+do relógio numa medição única). Os tempos variam alguns por cento entre
+execuções.
 
 ### Rota ótima com os 12 pontos (1.405,4 s ≈ 23,4 min)
 
@@ -140,15 +142,15 @@ estão no limite de resolução do `clock()`.
 ### Discussão para o artigo
 
 - **Crescimento fatorial:** pelo modelo `O((k-1)! · k)`, passar de `k` para
-  `k + 1` multiplica o trabalho por ≈ `k + 1`. As medições mostram ≈ ×13 de
-  10 para 11 e de 11 para 12, próximo do previsto (×11 e ×12). A pequena
-  diferença vem de efeitos de cache e da resolução do `clock()`. Extrapolando, `k = 13` levaria ≈ 40 s e `k = 16` levaria
-  dias, o que justifica o limite de `K = 12` e motiva o uso de heurísticas
-  em instâncias maiores.
+  `k + 1` multiplica o trabalho por ≈ `k + 1`. As medições mostram ×11,9 de
+  10 para 11 e ×11,4 de 11 para 12, praticamente o previsto (×11 e ×12).
+  Extrapolando, `k = 13` levaria ≈ 24 s e `k = 16` levaria dias, o que
+  justifica o limite de `K = 12` e motiva o uso de heurísticas em instâncias
+  maiores.
 - **Efeito da poda:** em `k = 12`, o backtracking expande 4,7 milhões de nós
-  contra 39,9 milhões de rotas completas da força bruta, e roda ≈ 8,4×
-  mais rápido. A vantagem cresce com `k`: 1,7× em `k = 9`, 3,6× em `k = 10`,
-  7,2× em `k = 11`. O crescimento continua exponencial; a poda reduz a base,
+  contra 39,9 milhões de rotas completas da força bruta, e roda ≈ 8,6×
+  mais rápido. A vantagem cresce com `k`: 2,2× em `k = 9`, 3,0× em `k = 10`,
+  5,6× em `k = 11`. O crescimento continua exponencial; a poda reduz a base,
   mas não muda a classe de complexidade.
 - **Assimetria:** a rota ótima e o seu sentido inverso têm custos diferentes;
   um modelo simétrico daria uma estimativa errada.

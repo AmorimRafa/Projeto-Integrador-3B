@@ -24,34 +24,50 @@ O problema específico: **malha viária como grafo direcionado, com detecção d
 - GitHub Issues e branches
 - Dados do OpenStreetMap (extrato do centro de São Paulo)
 
-## 🚀 Como compilar e executar (do zero)
+## 🚀 Início rápido
 
-Pré-requisito: **Docker** instalado e rodando.
+Em **qualquer ambiente com `gcc` e `make`** (Linux, WSL, ou o container do
+projeto), dentro da pasta do repositório:
+
+```bash
+make          # compila o programa (./grafo) e os testes
+make run      # executa o estudo completo no dataset real e mostra tudo no terminal
+```
+
+Sem Docker nem `make` instalados na máquina? Suba o container do projeto
+(imagem `gcc:15`, que já tem os dois):
 
 ```bash
 git clone https://github.com/AmorimRafa/Projeto-Integrador-3B.git
 cd Projeto-Integrador-3B
-
-# sobe um container gcc:15 com o repositório montado em /app
-docker compose run --rm app bash
+docker compose run --rm app bash   # abre um terminal no container, em /app
+make && make run
 ```
 
-Dentro do container:
+Com `gcc` mas sem `make`, o programa compila com um único comando:
 
 ```bash
-# compila o programa principal
-gcc -Wall -Wextra -std=c11 -Icabecalhos -o grafo \
-  fontes/main.c fontes/io.c fontes/graph.c fontes/lista_adj.c fontes/matriz_adj.c \
-  fontes/scc.c fontes/armadilha.c fontes/dfs.c fontes/metricas.c fontes/registro.c \
-  fontes/dijkstra.c fontes/pontos.c fontes/custos.c fontes/tsp.c \
-  fontes/caminho_minimo.c fontes/agm.c -lm
-
-# alternativa: Makefile (gera ./grafo e os testes, usa -Werror)
-make all
-
-# executa toda a suíte de testes (Fases I e II)
-make check
+gcc -std=c11 -O2 -Icabecalhos -o grafo fontes/*.c -lm
 ```
+
+| Comando | O que faz |
+|---|---|
+| `make` | compila `./grafo` e os programas de teste |
+| `make run` | Fase I (lista × matriz), menor caminho, Caixeiro Viajante e comparação de algoritmos no grafo real, **só no console** (não altera `resultados/`) |
+| `make check` | roda toda a suíte de testes (Fases I e II) |
+| `make experimentos` | regenera **todos** os CSVs de `resultados/`, incluindo os testes de escalabilidade (~1 a 2 min) |
+| `make graficos` | regenera os gráficos de `resultados/graficos/` (requer `python3`, `matplotlib` e `pandas`) |
+| `make clean` | apaga os executáveis |
+
+Sem Python na máquina, os gráficos podem ser gerados num container:
+
+```bash
+docker run --rm -v "$PWD:/app" -w /app python:3.12-slim \
+  sh -c "pip install -q matplotlib pandas && python3 scripts/gerar_graficos.py && \
+         python3 scripts/gerar_graficos_tsp.py && python3 scripts/gerar_graficos_escalabilidade.py"
+```
+
+## ▶️ Uso detalhado
 
 ### Fase I — Topologia e conectividade
 
@@ -89,6 +105,14 @@ make check
 ./grafo dados/real/sp_centro_valorado.txt --fase2 --origem 5598 --destino 140 --repeticoes 10 --comparar
 ```
 
+Em todos os modos, o programa mostra no terminal:
+- o dataset, a representação usada e a quantidade de vértices e arestas carregados (RF01);
+- o tempo de leitura e de construção da estrutura e a memória ocupada;
+- o tempo (ms) e a memória auxiliar de cada algoritmo executado;
+- ao final, um **resumo de desempenho** com todas as etapas executadas (RF03).
+
+Com `--comparar`, mostra também a memória e o tempo de construção da lista e da matriz lado a lado (RF02).
+
 Opções da linha de comando:
 
 | Opção | Efeito |
@@ -100,6 +124,23 @@ Opções da linha de comando:
 | `--repeticoes N` | número de repetições do experimento `--fase2` (padrão 10) |
 | `--pontos <arquivo>` | carrega e valida os pontos de interesse e calcula a matriz de custos |
 | `--tsp` | resolve o Caixeiro Viajante, exato e guloso (exige `--pontos`) |
+| `--sem-csv` | mostra tudo no terminal, mas não grava nada em `resultados/` |
+
+### Testes de escalabilidade
+
+```bash
+make escalabilidade
+./escalabilidade dados/real/sp_centro_valorado.txt 30   # 30 rodadas (padrão)
+```
+
+Mede 11 algoritmos (construção lista/matriz, Tarjan, armadilhas, Dijkstra
+com seleção linear e com min-heap, Bellman-Ford, Kruskal e Prim) em
+subconjuntos do grafo real com **N = 100, 250, 500, 1.000, 2.000, 3.000,
+4.000, 5.000 e 6.039** vértices. Imprime a mediana, os quartis e a memória
+de cada um, e no final o **expoente empírico** de crescimento comparado à
+complexidade teórica. Os dados vão para `resultados/escalabilidade.csv`.
+Protocolo em `documentacao/testes_desempenho.md`; resultados e discussão em
+`documentacao/resultados.md`.
 
 ### Geração dos dados
 
@@ -203,10 +244,13 @@ documentacao/ modelo, formato_entrada, datasets, armadilha, metodologia,
               analise_variaveis_pesos, modelo_pesos, dijkstra,
               pontos_interesse, modelo_custos, tsp,
               comparacao_estruturas_otimizacao
-resultados/   resultados.csv, resultados_fase2.csv, tsp.csv + graficos/
-scripts/      gerar_grafo.c, gerar_graficos.c/.py, analise_sp.c,
+resultados/   resultados.csv (Fase I), resultados_fase2.csv, tsp.csv,
+              comparacao_tsp.csv, escalabilidade.csv + graficos/
+scripts/      escalabilidade.c (testes de estresse), comparar_tsp.c,
+              gerar_grafo.c, gerar_graficos.py, gerar_graficos_tsp.py,
+              gerar_graficos_escalabilidade.py, analise_sp.c,
               osm_para_grafo.py, gerar_pontos_interesse.py
-Makefile      make all (programa + testes), make check (roda os testes)
+Makefile      make, make run, make check, make experimentos, make graficos
 compose.yml   ambiente docker (imagem gcc:15)
 ```
 
@@ -270,21 +314,21 @@ Os dois métodos retornam o **mesmo custo ótimo**, o que é conferido pelo prog
 
 | k | Custo ótimo | Força bruta (ms) | Rotas (FB) | Backtracking (ms) | Nós (BT) |
 |---:|---:|---:|---:|---:|---:|
-| 3 | 369,4 s | 0,00 | 2 | 0,00 | 5 |
-| 4 | 451,9 s | 0,00 | 6 | 0,00 | 16 |
-| 5 | 507,4 s | 0,00 | 24 | 0,00 | 63 |
-| 6 | 737,2 s | 0,01 | 120 | 0,01 | 192 |
-| 7 | 806,8 s | 0,03 | 720 | 0,03 | 876 |
-| 8 | 856,3 s | 0,19 | 5.040 | 0,10 | 3.259 |
-| 9 | 1.138,4 s | 1,63 | 40.320 | 0,97 | 21.114 |
-| 10 | 1.253,0 s | 18,05 | 362.880 | 5,02 | 127.433 |
-| 11 | 1.315,1 s | 234,82 | 3.628.800 | 32,68 | 677.050 |
-| 12 | 1.405,4 s | 3.085,49 | 39.916.800 | 367,25 | 4.742.443 |
+| 3 | 369,4 s | 0,0001 | 2 | 0,0001 | 5 |
+| 4 | 451,9 s | 0,0002 | 6 | 0,0001 | 16 |
+| 5 | 507,4 s | 0,0005 | 24 | 0,0004 | 63 |
+| 6 | 737,2 s | 0,0027 | 120 | 0,0015 | 192 |
+| 7 | 806,8 s | 0,018 | 720 | 0,009 | 876 |
+| 8 | 856,3 s | 0,153 | 5.040 | 0,038 | 3.259 |
+| 9 | 1.138,4 s | 1,36 | 40.320 | 0,63 | 21.114 |
+| 10 | 1.253,0 s | 13,47 | 362.880 | 4,56 | 127.433 |
+| 11 | 1.315,1 s | 160,15 | 3.628.800 | 28,48 | 677.050 |
+| 12 | 1.405,4 s | 1.830,67 | 39.916.800 | 213,90 | 4.742.443 |
 
 Principais conclusões:
 
-- **Crescimento fatorial:** passar de `k` para `k + 1` multiplica o trabalho por ≈ `k + 1`; `k = 13` levaria ≈ 40 s e `k = 16` levaria dias, o que justifica o limite adotado e motiva heurísticas para instâncias maiores.
-- **Efeito da poda:** em `k = 12`, o backtracking expande 4,7 milhões de nós contra 39,9 milhões de rotas da força bruta e é ≈ 8,4× mais rápido. A poda reduz a base, mas não muda a classe de complexidade.
+- **Crescimento fatorial:** passar de `k` para `k + 1` multiplica o trabalho por ≈ `k + 1` (medido: ×11,9 de 10 para 11 e ×11,4 de 11 para 12); `k = 13` levaria ≈ 24 s e `k = 16` levaria dias, o que justifica o limite adotado e motiva heurísticas para instâncias maiores.
+- **Efeito da poda:** em `k = 12`, o backtracking expande 4,7 milhões de nós contra 39,9 milhões de rotas da força bruta e é ≈ 8,6× mais rápido. A poda reduz a base, mas não muda a classe de complexidade.
 - **Assimetria:** a rota ótima e o seu sentido inverso têm custos diferentes; um modelo simétrico daria uma estimativa errada.
 - **Memória:** desprezível (≈ 340 bytes de estruturas auxiliares em `k = 12`). O gargalo é o tempo, não a memória.
 - **Rota ótima com 12 pontos:** 1.405,4 s (≈ 23,4 min). Os tempos por trecho estão em `documentacao/tsp.md`.
@@ -321,6 +365,6 @@ Cada algoritmo é executado `N` vezes; tempos (média ± desvio padrão) e memó
 
 ## 📄 Documentação
 
-A documentação técnica está em `documentacao/`. Para a Fase II, veja em especial `modelo_pesos.md`, `dijkstra.md`, `pontos_interesse.md`, `modelo_custos.md` e `tsp.md`.
+A documentação técnica está em `documentacao/`. Para a Fase II, veja em especial `modelo_pesos.md`, `dijkstra.md`, `pontos_interesse.md`, `modelo_custos.md` e `tsp.md`. O protocolo de medição está em `testes_desempenho.md`, e todos os resultados experimentais (Fase I, escalabilidade, Fase II e TSP) em `resultados.md`.
 
 O projeto contará com um artigo científico no padrão SBC, conforme as exigências da disciplina (versão da Fase I: `artigo_armadilhas_de_transito_fase_1.pdf`).
