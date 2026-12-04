@@ -26,6 +26,8 @@ O problema específico: **malha viária como grafo direcionado, com detecção d
 
 ## 🚀 Início rápido
 
+Guia completo, passo a passo: [`COMO_EXECUTAR.md`](COMO_EXECUTAR.md).
+
 Em **qualquer ambiente com `gcc` e `make`** (Linux, WSL, ou o container do
 projeto), dentro da pasta do repositório:
 
@@ -367,4 +369,4 @@ Cada algoritmo é executado `N` vezes; tempos (média ± desvio padrão) e memó
 
 A documentação técnica está em `documentacao/`. Para a Fase II, veja em especial `modelo_pesos.md`, `dijkstra.md`, `pontos_interesse.md`, `modelo_custos.md` e `tsp.md`. O protocolo de medição está em `testes_desempenho.md`, e todos os resultados experimentais (Fase I, escalabilidade, Fase II e TSP) em `resultados.md`.
 
-O projeto contará com um artigo científico no padrão SBC, conforme as exigências da disciplina (versão da Fase I: `artigo_armadilhas_de_transito_fase_1.pdf`).
+Artigos científicos no padrão SBC: Fase I em `artigo_armadilhas_de_transito_fase_1.pdf` e Fase II em `testes/artigo_transportes_urbanos_fase_2.pdf`.
