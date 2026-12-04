@@ -64,6 +64,28 @@ static void gerar_matriz_sintetica(MatrizCustos *mc, int k_max) {
     }
 }
 
+/* Execuções de microssegundos são repetidas até acumular TEMPO_MIN_MS; o
+ * tempo informado é a média por execução (uma medição única ficaria abaixo
+ * da resolução útil do relógio e poderia inverter a ordem entre os k). */
+#define TEMPO_MIN_MS 5.0
+#define MAX_EXECUCOES 100000
+
+typedef int (*FnTsp)(const MatrizCustos *, int, TspResultado *);
+
+static double medir_tsp(FnTsp f, const MatrizCustos *mc, int k,
+                        TspResultado *r, int *st) {
+    double total = 0.0;
+    int execucoes = 0;
+    Cronometro c;
+    do {
+        cronometro_iniciar(&c);
+        *st = f(mc, k, r);
+        total += cronometro_ms(&c);
+        execucoes++;
+    } while (*st == 0 && total < TEMPO_MIN_MS && execucoes < MAX_EXECUCOES);
+    return total / execucoes;
+}
+
 int main(int argc, char **argv) {
     MatrizCustos mc;
 
@@ -91,16 +113,14 @@ int main(int argc, char **argv) {
     printf("-------------------------------------------------------------------------------------------\n");
 
     for (int k = 2; k <= mc.k; k++) {
-        Cronometro c;
         TspResultado r_fb = {0}, r_bt = {0}, r_gu = {0};
         double t_fb = -1.0, t_bt = 0.0, t_gu = 0.0;
         bool ok_fb = true;
 
-        /* 1. Força Bruta (limitado a k <= 10 para não travar o terminal; ajuste se quiser até 12) */
-        if (k <= 10 && k <= TSP_FORCA_BRUTA_MAX) {
-            cronometro_iniciar(&c);
-            int st = tsp_forca_bruta(&mc, k, &r_fb);
-            t_fb = cronometro_ms(&c);
+        /* 1. Força Bruta (até o limite do módulo, k <= TSP_FORCA_BRUTA_MAX) */
+        if (k <= TSP_FORCA_BRUTA_MAX) {
+            int st;
+            t_fb = medir_tsp(tsp_forca_bruta, &mc, k, &r_fb, &st);
             ok_fb = (st == 0 && rota_valida(&mc, &r_fb));
         } else {
             r_fb.custo = -1;
@@ -108,15 +128,13 @@ int main(int argc, char **argv) {
         }
 
         /* 2. Backtracking */
-        cronometro_iniciar(&c);
-        int st_bt = tsp_backtracking(&mc, k, &r_bt);
-        t_bt = cronometro_ms(&c);
+        int st_bt;
+        t_bt = medir_tsp(tsp_backtracking, &mc, k, &r_bt, &st_bt);
         bool ok_bt = (st_bt == 0 && rota_valida(&mc, &r_bt));
 
         /* 3. Heurística Gulosa */
-        cronometro_iniciar(&c);
-        int st_gu = tsp_guloso(&mc, k, &r_gu);
-        t_gu = cronometro_ms(&c);
+        int st_gu;
+        t_gu = medir_tsp(tsp_guloso, &mc, k, &r_gu, &st_gu);
         bool ok_gu = (st_gu == 0 && rota_valida(&mc, &r_gu));
 
         double gap = 0.0;
@@ -130,7 +148,7 @@ int main(int argc, char **argv) {
                k, r_fb.custo, t_fb, r_bt.custo, t_bt, r_gu.custo, t_gu,
                gap, (ok_fb && ok_bt && ok_gu) ? "SIM" : "NAO");
 
-        fprintf(csv, "%d,%lld,%.4f,%llu,%lld,%.4f,%llu,%lld,%.4f,%llu,%.2f,%zu\n",
+        fprintf(csv, "%d,%lld,%.6f,%llu,%lld,%.6f,%llu,%lld,%.6f,%llu,%.2f,%zu\n",
                 k, r_fb.custo, t_fb, r_fb.avaliados,
                 r_bt.custo, t_bt, r_bt.avaliados,
                 r_gu.custo, t_gu, r_gu.avaliados,

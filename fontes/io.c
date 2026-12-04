@@ -19,6 +19,21 @@ static int cmp_par_aresta(const void *a, const void *b) {
     return (pa->v > pb->v) - (pa->v < pb->v);
 }
 
+typedef struct {
+    int u;
+    int v;
+    int peso;
+    int pos; /* posição original no arquivo (desempate estável) */
+} ArestaValorada;
+
+static int cmp_aresta_valorada(const void *a, const void *b) {
+    const ArestaValorada *pa = (const ArestaValorada *)a;
+    const ArestaValorada *pb = (const ArestaValorada *)b;
+    if (pa->u != pb->u) return (pa->u > pb->u) - (pa->u < pb->u);
+    if (pa->v != pb->v) return (pa->v > pb->v) - (pa->v < pb->v);
+    return (pa->pos > pb->pos) - (pa->pos < pb->pos);
+}
+
 /* Pula linhas em branco e comentários (#). Retorna a linha lida ou NULL. */
 static char *proxima_linha_util(FILE *f, char *buf, int tam) {
     while (fgets(buf, tam, f) != NULL) {
@@ -235,17 +250,38 @@ int io_validar_duplicadas_valoradas(const int *U, const int *V, const int *P,
         fprintf(stderr, "io: vetores ausentes na validacao de duplicadas\n");
         return 1;
     }
+    if (n_arestas <= 1) return 0;
+
+    /* Ordena as arestas por (u, v, posição no arquivo): as repetições de um
+     * mesmo par ficam vizinhas, e a validação custa O(E log E) em vez de
+     * comparar todos os pares (O(E²)). */
+    ArestaValorada *a = malloc((size_t)n_arestas * sizeof(ArestaValorada));
+    if (!a) {
+        fprintf(stderr, "io: memoria insuficiente na validacao de duplicadas\n");
+        return 1;
+    }
     for (int i = 0; i < n_arestas; i++) {
-        for (int j = 0; j < i; j++) {
-            if (U[i] == U[j] && V[i] == V[j] && P[i] != P[j]) {
-                fprintf(stderr,
-                        "io: aresta duplicada inconsistente %d -> %d "
-                        "(pesos %d e %d)\n",
-                        U[i], V[i], P[j], P[i]);
-                return 1;
-            }
+        a[i].u = U[i];
+        a[i].v = V[i];
+        a[i].peso = P[i];
+        a[i].pos = i;
+    }
+    qsort(a, (size_t)n_arestas, sizeof(ArestaValorada), cmp_aresta_valorada);
+
+    int inicio = 0; /* primeira ocorrência do par atual */
+    for (int i = 1; i < n_arestas; i++) {
+        if (a[i].u != a[inicio].u || a[i].v != a[inicio].v) {
+            inicio = i;
+        } else if (a[i].peso != a[inicio].peso) {
+            fprintf(stderr,
+                    "io: aresta duplicada inconsistente %d -> %d "
+                    "(pesos %d e %d)\n",
+                    a[i].u, a[i].v, a[inicio].peso, a[i].peso);
+            free(a);
+            return 1;
         }
     }
+    free(a);
     return 0;
 }
 

@@ -70,3 +70,9 @@ void armadilha_liberar(AnaliseArmadilhas *a) {
     free(a->terminal);
     free(a);
 }
+
+size_t armadilha_memoria(int n_comp) {
+    size_t nc = n_comp > 0 ? (size_t)n_comp : 0;
+    /* terminal[] e rep[] (representante de cada CFC) */
+    return sizeof(AnaliseArmadilhas) + 2 * nc * sizeof(int);
+}

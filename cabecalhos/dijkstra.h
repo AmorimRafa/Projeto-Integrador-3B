@@ -1,6 +1,8 @@
 #ifndef DIJKSTRA_H
 #define DIJKSTRA_H
 
+#include <stddef.h>
+
 #include "graph.h"
 
 /*
@@ -63,5 +65,9 @@ int dijkstra_consultar_caminho(const Grafo *g, int origem, int destino,
 
 /* Libera as estruturas auxiliares. Aceita NULL. */
 void dijkstra_liberar(Dijkstra *d);
+
+/* Memória das estruturas do Dijkstra para n vértices (struct + dist, pred e
+ * visitado), em bytes. */
+size_t dijkstra_memoria(int n);
 
 #endif /* DIJKSTRA_H */

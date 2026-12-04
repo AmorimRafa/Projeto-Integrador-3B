@@ -170,9 +170,12 @@ as rotas alcançáveis.
 ## Complexidade da validação
 
 - `io_validar_pesos`: `O(E)`.
-- `io_validar_duplicadas_valoradas`: `O(E²)` no pior caso, pois compara cada
-  par de arestas. Para o dataset atual (8.154 arestas), o custo é de dezenas
-  de milissegundos e não compromete a execução.
+- `io_validar_duplicadas_valoradas`: `O(E log E)`. As arestas são ordenadas
+  por `(u, v, posição no arquivo)` com `qsort`, de modo que as repetições de
+  um mesmo par ficam vizinhas e basta uma varredura linear para comparar seus
+  pesos. A versão anterior comparava todos os pares (`O(E²)`), e a leitura
+  crescia ≈ 4× quando `E` dobrava (`t4` → `t5`); com a ordenação, cresce
+  ≈ 2×, como esperado para um custo quase linear.
 
 ## Complexidade da conversão
 

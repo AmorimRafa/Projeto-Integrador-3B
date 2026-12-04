@@ -28,4 +28,8 @@ AnaliseArmadilhas *armadilha_analisar(const ListaAdj *l, const SCC *s);
 
 void armadilha_liberar(AnaliseArmadilhas *a);
 
+/* Memória da análise de armadilhas em bytes (struct, terminal e o vetor de
+ * representantes usado durante a análise). */
+size_t armadilha_memoria(int n_comp);
+
 #endif /* ARMADILHA_H */

@@ -199,3 +199,9 @@ void dijkstra_liberar(Dijkstra *d) {
     free(d->visitado);
     free(d);
 }
+
+size_t dijkstra_memoria(int n) {
+    size_t nv = n > 0 ? (size_t)n : 0;
+    return sizeof(Dijkstra) +
+           nv * (sizeof(long long) + sizeof(int) + sizeof(char));
+}

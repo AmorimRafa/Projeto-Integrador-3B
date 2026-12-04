@@ -34,8 +34,8 @@ int io_validar_vertices(const int *U, const int *V, int n_arestas, int n_vertice
 /* Verifica se todos os pesos são inteiros positivos. Retorna 0 se ok. */
 int io_validar_pesos(const int *P, int n_arestas);
 
-/* Verifica se há arestas duplicadas com pesos inconsistentes.
- * Retorna 0 se ok. */
+/* Verifica se há arestas duplicadas com pesos inconsistentes, em
+ * O(E log E) (ordenação dos pares). Retorna 0 se ok. */
 int io_validar_duplicadas_valoradas(const int *U, const int *V, const int *P,
                                     int n_arestas);
 
