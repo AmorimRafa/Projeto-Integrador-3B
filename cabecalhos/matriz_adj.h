@@ -6,7 +6,7 @@
 /*
  * matriz_adj.h — Matriz de adjacência para grafo direcionado e valorado.
  * M[u][v] == 0  se a aresta u -> v não existe.
- * M[u][v] > 0   se existe; o valor é o peso da aresta.
+ * M[u][v] > 0   se existe; o valor é o peso inteiro da aresta (ms).
  */
 
 typedef struct {
@@ -19,6 +19,11 @@ MatrizAdj *matriz_criar(int n);
 
 /* Insere/atualiza aresta u -> v com peso > 0. Retorna 0 em sucesso. */
 int matriz_inserir_peso(MatrizAdj *m, int u, int v, int peso);
+
+/* Insere aresta u -> v com peso real, arredondado para o inteiro mais
+ * próximo. Se a aresta já existe, mantém o menor peso. Como 0 representa
+ * ausência, o peso arredondado precisa ser > 0. Retorna 0 em sucesso. */
+int matriz_inserir_ponderada(MatrizAdj *m, int u, int v, double peso);
 
 /* Insere aresta u -> v com peso padrão 1 (compatibilidade com a Fase I). */
 int matriz_inserir(MatrizAdj *m, int u, int v);

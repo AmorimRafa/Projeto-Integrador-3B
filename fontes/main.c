@@ -3,14 +3,21 @@
  * Uso: grafo <arquivo.txt> [--matriz] [--comparar]
  *      grafo <arquivo.txt> [--matriz] --origem N --destino M
  *      grafo <arquivo.txt> [--matriz] --pontos <pontos.txt> [--tsp]
+ *      grafo <arquivo.txt> [--matriz] [--comparar] --fase2
+ *            [--origem U] [--destino V] [--repeticoes N]
  * Carrega a malha viária. Com --origem/--destino, consulta o menor caminho;
  * com --pontos, carrega e valida os pontos de interesse da roteirização e
  * calcula a matriz de custos entre eles; com --tsp, resolve o Caixeiro
  * Viajante de forma exata (força bruta e backtracking) e compara com a
  * heurística gulosa;
- * caso contrário, roda Tarjan (CFCs) e análise de armadilhas.
+ * caso contrário, roda Tarjan (CFCs) e análise de armadilhas. Com --fase2,
+ * após a Fase I, compara Dijkstra (heap/vetor/matriz), Bellman-Ford,
+ * Kruskal e Prim em N repetições (média e desvio padrão) e registra em
+ * resultados/resultados_fase2.csv; --origem/--destino passam a definir a
+ * origem e o destino desse experimento.
  */
 #include <limits.h>
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -27,8 +34,27 @@
 #include "pontos.h"
 #include "custos.h"
 #include "tsp.h"
+#include "caminho_minimo.h"
+#include "agm.h"
 
 #define ARQ_TSP_CSV "resultados/tsp.csv"
+
+static void calcular_estatisticas(const double *amostras, int n, double *media, double *dp) {
+    if (n <= 0) {
+        *media = 0.0;
+        *dp = 0.0;
+        return;
+    }
+    double soma = 0.0;
+    for (int i = 0; i < n; i++) soma += amostras[i];
+    *media = soma / n;
+    double var = 0.0;
+    for (int i = 0; i < n; i++) {
+        double d = amostras[i] - *media;
+        var += d * d;
+    }
+    *dp = (n > 1) ? sqrt(var / (n - 1)) : 0.0;
+}
 
 /* Resolve o Caixeiro Viajante para k = 3 .. K com força bruta e
  * backtracking, registra tempos em CSV e imprime a rota ótima completa.
@@ -183,12 +209,15 @@ int main(int argc, char **argv)
     {
         fprintf(stderr,
                 "uso: %s <arquivo.txt> [--matriz] [--comparar] "
-                "[--origem N --destino N] [--pontos arquivo [--tsp]]\n",
+                "[--origem N --destino N] [--pontos arquivo [--tsp]] "
+                "[--fase2 [--repeticoes N]]\n",
                 argv[0]);
         return 2;
     }
     Representacao repr = REPR_LISTA;
     int comparar = 0;
+    int fase2 = 0;
+    int repeticoes = 10;
     const char *arquivo_pontos = NULL;
     int resolver_tsp = 0;
     int origem = -1, destino = -1;
@@ -230,6 +259,18 @@ int main(int argc, char **argv)
         }
         else if (strcmp(argv[i], "--tsp") == 0)
             resolver_tsp = 1;
+        else if (strcmp(argv[i], "--fase2") == 0)
+            fase2 = 1;
+        else if (strcmp(argv[i], "--repeticoes") == 0)
+        {
+            if (i + 1 >= argc ||
+                ler_inteiro_nao_negativo(argv[++i], &repeticoes) != 0 ||
+                repeticoes < 1)
+            {
+                fprintf(stderr, "erro: --repeticoes exige um inteiro positivo\n");
+                return 2;
+            }
+        }
         else
         {
             fprintf(stderr, "erro: opcao desconhecida: %s\n", argv[i]);
@@ -240,6 +281,11 @@ int main(int argc, char **argv)
     if (resolver_tsp && !arquivo_pontos)
     {
         fprintf(stderr, "erro: --tsp exige --pontos <arquivo>\n");
+        return 2;
+    }
+    if (fase2 && arquivo_pontos)
+    {
+        fprintf(stderr, "erro: --fase2 nao pode ser combinado com --pontos\n");
         return 2;
     }
 
@@ -404,8 +450,8 @@ int main(int argc, char **argv)
         return (rc == 0 && alcance == 0 && rc_custos == 0) ? 0 : 1;
     }
 
-    /* modo consulta: menor caminho entre dois vértices */
-    if (tem_origem || tem_destino)
+    /* modo consulta: menor caminho entre dois vértices (sem --fase2) */
+    if (!fase2 && (tem_origem || tem_destino))
     {
         if (!tem_origem || !tem_destino)
         {
@@ -473,9 +519,14 @@ int main(int argc, char **argv)
             lista_inserir_peso(lcmp, U[i], V[i], P[i]);
             matriz_inserir_peso(mcmp, U[i], V[i], P[i]);
         }
-        printf("\n--- Comparacao lista x matriz ---\n");
-        printf("Memoria lista : %zu bytes\n", lista_memoria(lcmp));
-        printf("Memoria matriz: %zu bytes\n", matriz_memoria(mcmp));
+        printf("\n--- Comparacao de Memoria (Estruturas Base e Auxiliares) ---\n");
+        printf("Lista de adjacencia  : %zu bytes\n", lista_memoria(lcmp));
+        printf("Matriz de adjacencia : %zu bytes\n", matriz_memoria(mcmp));
+        printf("Aux. Dijkstra Heap   : %zu bytes\n", dijkstra_heap_memoria(n));
+        printf("Aux. Dijkstra Vetor  : %zu bytes\n", dijkstra_vetor_memoria(n));
+        printf("Aux. Bellman-Ford    : %zu bytes\n", bellman_ford_memoria(n));
+        printf("Aux. Kruskal (DSU)   : %zu bytes\n", kruskal_memoria(n, m));
+        printf("Aux. Prim Heap       : %zu bytes\n", prim_heap_memoria(n));
         lista_liberar(lcmp);
         matriz_liberar(mcmp);
     }
@@ -561,6 +612,147 @@ int main(int argc, char **argv)
         resultado_registrar("resultados/resultados.csv", &r);
         printf("Resultado registrado em resultados/resultados.csv\n");
         armadilha_liberar(a);
+    }
+
+    /* Fase II: Caminhos Mínimos (Dijkstra / Bellman-Ford) e AGM (Kruskal / Prim) */
+    if (fase2)
+    {
+        if (!tem_origem) origem = 0;
+        if (!tem_destino) destino = (n > 1) ? n - 1 : 0;
+        if (origem >= n || destino >= n)
+        {
+            fprintf(stderr, "erro: origem/destino fora do intervalo [0, %d)\n", n);
+            scc_liberar(s);
+            if (l_tmp) lista_liberar(l_tmp);
+            grafo_liberar(&g);
+            free(U); free(V); free(P);
+            return 2;
+        }
+
+        double *t_dj_heap = malloc((size_t)repeticoes * sizeof(double));
+        double *t_dj_vet  = malloc((size_t)repeticoes * sizeof(double));
+        double *t_bf      = malloc((size_t)repeticoes * sizeof(double));
+        double *t_kruskal = malloc((size_t)repeticoes * sizeof(double));
+        double *t_prim    = malloc((size_t)repeticoes * sizeof(double));
+        if (!t_dj_heap || !t_dj_vet || !t_bf || !t_kruskal || !t_prim)
+        {
+            fprintf(stderr, "erro: memoria insuficiente para as amostras\n");
+            free(t_dj_heap); free(t_dj_vet); free(t_bf);
+            free(t_kruskal); free(t_prim);
+            scc_liberar(s);
+            if (l_tmp) lista_liberar(l_tmp);
+            grafo_liberar(&g);
+            free(U); free(V); free(P);
+            return 1;
+        }
+
+        ResultadoCaminho *rc_heap = NULL, *rc_vet = NULL, *rc_bf = NULL;
+        ResultadoAGM *agm_k = NULL, *agm_p = NULL;
+        Cronometro cr;
+
+        for (int rep = 0; rep < repeticoes; rep++) {
+            caminho_liberar(rc_heap);
+            cronometro_iniciar(&cr);
+            rc_heap = dijkstra_lista_heap(l, origem);
+            t_dj_heap[rep] = cronometro_ms(&cr);
+
+            caminho_liberar(rc_vet);
+            cronometro_iniciar(&cr);
+            rc_vet = (repr == REPR_MATRIZ)
+                ? dijkstra_matriz((MatrizAdj *)g.dados, origem)
+                : dijkstra_lista_vetor(l, origem);
+            t_dj_vet[rep] = cronometro_ms(&cr);
+
+            caminho_liberar(rc_bf);
+            cronometro_iniciar(&cr);
+            rc_bf = bellman_ford_lista(l, origem);
+            t_bf[rep] = cronometro_ms(&cr);
+
+            agm_liberar(agm_k);
+            cronometro_iniciar(&cr);
+            agm_k = kruskal_lista(l);
+            t_kruskal[rep] = cronometro_ms(&cr);
+
+            agm_liberar(agm_p);
+            cronometro_iniciar(&cr);
+            agm_p = (repr == REPR_MATRIZ)
+                ? prim_matriz((MatrizAdj *)g.dados, origem)
+                : prim_lista_heap(l, origem);
+            t_prim[rep] = cronometro_ms(&cr);
+        }
+
+        double m_dj_h, dp_dj_h, m_dj_v, dp_dj_v, m_bf, dp_bf;
+        double m_kr, dp_kr, m_pr, dp_pr;
+        calcular_estatisticas(t_dj_heap, repeticoes, &m_dj_h, &dp_dj_h);
+        calcular_estatisticas(t_dj_vet,  repeticoes, &m_dj_v, &dp_dj_v);
+        calcular_estatisticas(t_bf,      repeticoes, &m_bf,   &dp_bf);
+        calcular_estatisticas(t_kruskal, repeticoes, &m_kr,   &dp_kr);
+        calcular_estatisticas(t_prim,    repeticoes, &m_pr,   &dp_pr);
+
+        printf("\n=== [Fase II] Resultados Experimentais (%d repeticoes, origem=%d, destino=%d) ===\n",
+               repeticoes, origem, destino);
+        if (rc_heap) {
+            printf("Vertices alcancaveis a partir de %d: %d de %d\n",
+                   origem, rc_heap->alcancaveis, n);
+            if (isfinite(rc_heap->dist[destino]))
+                printf("Menor custo (%d -> %d): %.2f\n", origem, destino, rc_heap->dist[destino]);
+            else
+                printf("Destino %d inalcancavel a partir de %d\n", destino, origem);
+        }
+        printf("Dijkstra (Min-Heap) : %.4f +- %.4f ms | Mem. aux: %zu B\n",
+               m_dj_h, dp_dj_h, dijkstra_heap_memoria(n));
+        printf("Dijkstra (%s)   : %.4f +- %.4f ms | Mem. aux: %zu B\n",
+               (repr == REPR_MATRIZ) ? "Matriz   " : "Vetor    ",
+               m_dj_v, dp_dj_v, dijkstra_vetor_memoria(n));
+        printf("Bellman-Ford        : %.4f +- %.4f ms | Mem. aux: %zu B | Ciclo neg.: %s\n",
+               m_bf, dp_bf, bellman_ford_memoria(n),
+               (rc_bf && rc_bf->ciclo_negativo) ? "SIM" : "NAO");
+
+        if (agm_k && agm_p) {
+            printf("Kruskal (Union-Find): %.4f +- %.4f ms | Mem. aux: %zu B | Custo AGM: %.2f (arestas=%d, comp=%d)\n",
+                   m_kr, dp_kr, kruskal_memoria(n, m),
+                   agm_k->custo_total, agm_k->arestas_agm, agm_k->componentes_conexas);
+            printf("Prim (%s)     : %.4f +- %.4f ms | Mem. aux: %zu B | Custo AGM: %.2f\n",
+                   (repr == REPR_MATRIZ) ? "Matriz   " : "Min-Heap ",
+                   m_pr, dp_pr,
+                   (repr == REPR_MATRIZ) ? prim_matriz_memoria(n) : prim_heap_memoria(n),
+                   agm_p->custo_total);
+        }
+
+        ResultadoFase2 r2 = {
+            .dataset = argv[1],
+            .repr = (repr == REPR_LISTA) ? "lista" : "matriz",
+            .n_vertices = n,
+            .n_arestas = m,
+            .repeticoes = repeticoes,
+            .mem_estrutura_bytes = memoria_bytes,
+            .mem_dijkstra_heap_bytes = dijkstra_heap_memoria(n),
+            .mem_dijkstra_vetor_bytes = dijkstra_vetor_memoria(n),
+            .mem_bellman_ford_bytes = bellman_ford_memoria(n),
+            .mem_kruskal_bytes = kruskal_memoria(n, m),
+            .mem_prim_heap_bytes = prim_heap_memoria(n),
+            .ms_dijkstra_heap_media = m_dj_h,
+            .ms_dijkstra_heap_dp = dp_dj_h,
+            .ms_dijkstra_vetor_media = m_dj_v,
+            .ms_dijkstra_vetor_dp = dp_dj_v,
+            .ms_bellman_ford_media = m_bf,
+            .ms_bellman_ford_dp = dp_bf,
+            .ms_kruskal_media = m_kr,
+            .ms_kruskal_dp = dp_kr,
+            .ms_prim_heap_media = m_pr,
+            .ms_prim_heap_dp = dp_pr,
+            .custo_agm = agm_k ? agm_k->custo_total : 0.0
+        };
+        resultado_fase2_registrar("resultados/resultados_fase2.csv", &r2);
+        printf("Resultado registrado em resultados/resultados_fase2.csv\n");
+
+        caminho_liberar(rc_heap);
+        caminho_liberar(rc_vet);
+        caminho_liberar(rc_bf);
+        agm_liberar(agm_k);
+        agm_liberar(agm_p);
+        free(t_dj_heap); free(t_dj_vet); free(t_bf);
+        free(t_kruskal); free(t_prim);
     }
 
     scc_liberar(s);

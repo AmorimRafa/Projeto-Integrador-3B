@@ -56,6 +56,8 @@ dkms.conf
 
 # Binário gerado pela compilação local dentro do container
 grafo
+gerar_grafo
+/test_*
 
 # Python
 __pycache__/

@@ -8,6 +8,7 @@ int grafo_iniciar(Grafo *g, int n_vertices, Representacao repr) {
     if (!g || n_vertices <= 0) return 1;
     g->n_vertices = n_vertices;
     g->n_arestas = 0;
+    g->ponderado = 0;
     g->repr = repr;
     if (repr == REPR_LISTA)
         g->dados = lista_criar(n_vertices);
@@ -23,8 +24,24 @@ int grafo_adicionar_aresta_peso(Grafo *g, int u, int v, int peso) {
         rc = lista_inserir_peso((ListaAdj *)g->dados, u, v, peso);
     else
         rc = matriz_inserir_peso((MatrizAdj *)g->dados, u, v, peso);
-    if (rc == 0)
+    if (rc == 0) {
         g->n_arestas++;
+        if (peso != 1) g->ponderado = 1;
+    }
+    return rc;
+}
+
+int grafo_adicionar_aresta_ponderada(Grafo *g, int u, int v, double peso) {
+    if (!g || !g->dados) return 1;
+    int rc;
+    if (g->repr == REPR_LISTA)
+        rc = lista_inserir_ponderada((ListaAdj *)g->dados, u, v, peso);
+    else
+        rc = matriz_inserir_ponderada((MatrizAdj *)g->dados, u, v, peso);
+    if (rc == 0) {
+        g->n_arestas++;
+        if (peso != 1.0) g->ponderado = 1;
+    }
     return rc;
 }
 
