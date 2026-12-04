@@ -1,0 +1,7 @@
+# Pontos de interesse do grafo toy rotas_valoradas.txt
+# 0, 1 e 2 formam a CFC {0,1,2}: rota fechada possivel.
+# O primeiro ponto e o deposito.
+3
+0 Deposito
+1 Parada A
+2 Parada B

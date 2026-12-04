@@ -19,4 +19,9 @@ SCC *scc_tarjan(const ListaAdj *l);
 
 void scc_liberar(SCC *s);
 
+/* Memória usada pelo Tarjan em bytes: vetores de trabalho (idx, low,
+ * na_pilha, pilha, comp) e o resultado (SCC + tam). Não inclui a pilha de
+ * recursão da DFS. */
+size_t scc_memoria(int n, int n_comp);
+
 #endif /* SCC_H */

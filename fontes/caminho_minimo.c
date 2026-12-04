@@ -225,8 +225,9 @@ ResultadoCaminho *dijkstra_matriz(const MatrizAdj *m, int origem) {
         fechado[u] = 1;
 
         for (int v = 0; v < m->n; v++) {
-            if (m->m[u][v] && !fechado[v] && m->pesos[u][v] >= 0.0) {
-                double nd = r->dist[u] + m->pesos[u][v];
+            /* m->m[u][v] > 0 é o peso da aresta; 0 indica ausência */
+            if (m->m[u][v] > 0 && !fechado[v]) {
+                double nd = r->dist[u] + m->m[u][v];
                 if (nd < r->dist[v]) {
                     r->dist[v] = nd;
                     r->pai[v] = u;

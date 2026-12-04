@@ -82,3 +82,10 @@ void scc_liberar(SCC *s) {
     free(s->tam);
     free(s);
 }
+
+size_t scc_memoria(int n, int n_comp) {
+    size_t nv = n > 0 ? (size_t)n : 0;
+    size_t nc = n_comp > 0 ? (size_t)n_comp : 0;
+    /* idx, low, na_pilha, pilha e comp: 5 vetores de n inteiros */
+    return sizeof(SCC) + 5 * nv * sizeof(int) + nc * sizeof(int);
+}

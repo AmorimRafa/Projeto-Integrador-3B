@@ -1,0 +1,31 @@
+# Pontos de interesse da roteirizacao (Fase II)
+# Gerado por scripts/gerar_pontos_interesse.py a partir de sp_centro.osm
+# Grafo: V=6039; maior CFC com 4786 vertices
+# Formato: quantidade K; depois K linhas 'vertice nome'.
+# O primeiro ponto e o deposito (inicio e fim da rota).
+# Distancia entre a coordenada do local e o vertice escolhido:
+#   Garagem da frota (Bela Vista): 4 m
+#   MASP: 38 m
+#   Parque Trianon: 49 m
+#   Estacao Consolacao: 8 m
+#   Hospital Sirio-Libanes: 11 m
+#   Teatro Sergio Cardoso: 14 m
+#   Shopping Frei Caneca: 24 m
+#   Teatro Renault: 12 m
+#   Universidade Mackenzie: 1 m
+#   Praca Roosevelt: 59 m
+#   Cemiterio da Consolacao: 39 m
+#   Instituto Moreira Salles: 20 m
+12
+5598 Garagem da frota (Bela Vista)
+5384 MASP
+3716 Parque Trianon
+2865 Estacao Consolacao
+4370 Hospital Sirio-Libanes
+2463 Teatro Sergio Cardoso
+1453 Shopping Frei Caneca
+502 Teatro Renault
+140 Universidade Mackenzie
+1576 Praca Roosevelt
+5902 Cemiterio da Consolacao
+2202 Instituto Moreira Salles

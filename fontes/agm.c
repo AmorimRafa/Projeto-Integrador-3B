@@ -335,8 +335,9 @@ ResultadoAGM *prim_matriz(const MatrizAdj *m, int raiz) {
         for (int v = 0; v < m->n; v++) {
             if (u == v || na_agm[v]) continue;
             double w = INFINITY;
-            if (m->m[u][v] && m->pesos[u][v] < w) w = m->pesos[u][v];
-            if (m->m[v][u] && m->pesos[v][u] < w) w = m->pesos[v][u];
+            /* m->m[u][v] > 0 é o peso da aresta; 0 indica ausência */
+            if (m->m[u][v] > 0 && m->m[u][v] < w) w = m->m[u][v];
+            if (m->m[v][u] > 0 && m->m[v][u] < w) w = m->m[v][u];
             if (w < chave[v]) {
                 chave[v] = w;
                 pai[v] = u;
